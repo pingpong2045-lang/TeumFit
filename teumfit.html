@@ -1,0 +1,2293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>틈핏 TeumFit - 일하는 틈틈이, 건강하게.</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', '"Plus Jakarta Sans"', 'sans-serif'],
+                        display: ['"Plus Jakarta Sans"', '"Noto Sans KR"', 'sans-serif'],
+                    },
+                    colors: {
+                        aqua: {
+                            50: '#ecfeff',
+                            100: '#cffafe',
+                            200: '#a5f3fc',
+                            400: '#22d3ee',
+                            500: '#06b6d4',
+                            600: '#0284c7',
+                        },
+                        coral: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            200: '#fecdd3',
+                            400: '#fb7185',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                        },
+                        peach: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            400: '#fb923c',
+                            500: '#f97316',
+                        }
+                    },
+                    keyframes: {
+                        pop: {
+                            '0%': { transform: 'scale(0.95)' },
+                            '50%': { transform: 'scale(1.04)' },
+                            '100%': { transform: 'scale(1)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        },
+                        wave: {
+                            '0%': { transform: 'translateX(0)' },
+                            '100%': { transform: 'translateX(-50%)' }
+                        }
+                    },
+                    animation: {
+                        pop: 'pop 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
+                        float: 'float 4s ease-in-out infinite',
+                        wave: 'wave 4s linear infinite'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 라이트 & 다크 모드 배경 메쉬 그라데이션 */
+        body {
+            background-color: #f8faff;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(186, 230, 253, 0.55) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(254, 205, 211, 0.45) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(221, 214, 254, 0.45) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(254, 243, 199, 0.45) 0px, transparent 50%);
+            background-attachment: fixed;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        html.dark body {
+            background-color: #0b1120;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.14) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(244, 63, 94, 0.12) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(99, 102, 241, 0.14) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(245, 158, 11, 0.10) 0px, transparent 50%);
+        }
+
+        /* 글래스모피즘 패널 */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.92);
+        }
+        html.dark .glass-panel {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(51, 65, 85, 0.65);
+        }
+
+        /* 커스텀 스크롤바 숨김 (탭 바 등) */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 심호흡 원형 애니메이션 */
+        .breath-circle {
+            transition: transform 4s ease-in-out, background-color 1s ease;
+        }
+        .breath-inhale { transform: scale(1.42); }
+        .breath-hold { transform: scale(1.42); }
+        .breath-exhale { transform: scale(0.88); }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 dark:text-slate-100 antialiased selection:bg-aqua-200 selection:text-aqua-900 pb-16">
+
+    <!-- 상단 토스트 메시지 컨테이너 -->
+    <div id="toast-container" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-[70] flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
+
+    <!-- =====================================================================
+         바탕화면 미니 위젯 (드래그 가능 플로팅 창 & PiP 연동)
+         ===================================================================== -->
+    <div id="mini-widget" class="fixed bottom-5 right-5 z-[60] w-72 rounded-3xl shadow-2xl border border-white/80 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl hidden overflow-hidden select-none">
+        <!-- 드래그 핸들 -->
+        <div id="mini-widget-header" class="cursor-move px-4 py-2.5 bg-gradient-to-r from-aqua-500 via-indigo-500 to-coral-500 text-white flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                <span class="font-display font-extrabold text-xs tracking-wide">틈핏 Mini</span>
+            </div>
+            <div class="flex items-center gap-1">
+                <button id="pip-popout-btn" title="별도 작은 창(PiP)으로 띄우기" class="p-1 rounded-lg hover:bg-white/20 text-[11px] font-bold transition">
+                    ⧉
+                </button>
+                <button id="close-mini-widget-btn" title="미니 위젯 닫기" class="p-1 rounded-lg hover:bg-white/20 text-xs font-bold transition">
+                    ✕
+                </button>
+            </div>
+        </div>
+        <div class="p-4">
+            <div class="flex items-center justify-between text-xs mb-3">
+                <span class="text-slate-500 dark:text-slate-400 font-semibold">다음 리셋 타임</span>
+                <span id="mini-countdown" class="font-display font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums text-sm">--:--</span>
+            </div>
+            <div class="space-y-2 mb-3.5">
+                <button onclick="quickActionFromMini('water')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-aqua-50/80 dark:bg-aqua-950/50 hover:bg-aqua-100 dark:hover:bg-aqua-900/50 border border-aqua-200/60 dark:border-aqua-800/50 transition text-xs font-bold">
+                    <span class="flex items-center gap-1.5 text-slate-700 dark:text-slate-200">💧 물 한잔 (+200ml)</span>
+                    <span id="mini-status-water" class="px-2 py-0.5 rounded-full text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">미실천</span>
+                </button>
+                <button onclick="quickActionFromMini('stand')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/40 border border-amber-200/60 dark:border-amber-800/50 transition text-xs font-bold">
+                    <span class="flex items-center gap-1.5 text-slate-700 dark:text-slate-200">🚶 일어나기</span>
+                    <span id="mini-status-stand" class="px-2 py-0.5 rounded-full text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">미실천</span>
+                </button>
+                <button onclick="quickActionFromMini('stretch')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-coral-50/80 dark:bg-coral-950/40 hover:bg-coral-100 dark:hover:bg-coral-900/40 border border-coral-200/60 dark:border-coral-800/50 transition text-xs font-bold">
+                    <span class="flex items-center gap-1.5 text-slate-700 dark:text-slate-200">🧘 스트레칭</span>
+                    <span id="mini-status-stretch" class="px-2 py-0.5 rounded-full text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">미실천</span>
+                </button>
+                <button onclick="quickActionFromMini('eye')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 border border-emerald-200/60 dark:border-emerald-800/50 transition text-xs font-bold">
+                    <span class="flex items-center gap-1.5 text-slate-700 dark:text-slate-200">👁️ 눈 휴식</span>
+                    <span id="mini-status-eye" class="px-2 py-0.5 rounded-full text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">미실천</span>
+                </button>
+            </div>
+            <div>
+                <div class="flex justify-between text-[11px] font-bold mb-1">
+                    <span class="text-slate-500 dark:text-slate-400">이번 시간 실천율</span>
+                    <span id="mini-hour-rate" class="text-indigo-600 dark:text-indigo-400">0%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div id="mini-hour-bar" class="h-full bg-gradient-to-r from-aqua-400 to-coral-500 transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         건강 퇴근일지 (일일 결산 리포트) 모달
+         ===================================================================== -->
+    <div id="report-card-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[65] hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-md w-full p-6 border border-slate-100 dark:border-slate-800 relative my-auto">
+            <div class="absolute top-0 left-0 right-0 h-2 rounded-t-3xl bg-gradient-to-r from-aqua-400 via-indigo-500 to-coral-500"></div>
+            <div class="flex items-center justify-between mb-4 pt-1">
+                <div>
+                    <span class="text-[11px] font-extrabold tracking-wider uppercase text-indigo-500">TEUMFIT DAILY RECEIPT</span>
+                    <h3 class="text-xl font-extrabold text-slate-800 dark:text-white">오늘의 건강 퇴근일지 🌙</h3>
+                </div>
+                <button onclick="closeReportModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700">✕</button>
+            </div>
+
+            <div id="closing-report-content" class="bg-slate-50/90 dark:bg-slate-800/80 rounded-2xl p-4 border border-dashed border-slate-300 dark:border-slate-700 space-y-3 text-sm">
+                <!-- JS로 동적 결산 데이터 렌더링 -->
+            </div>
+
+            <div class="mt-4 flex flex-col gap-2">
+                <div class="flex items-center justify-between bg-indigo-50/70 dark:bg-indigo-950/40 px-3.5 py-2.5 rounded-xl border border-indigo-100 dark:border-indigo-900">
+                    <span class="text-xs font-bold text-indigo-800 dark:text-indigo-300">퇴근 기분 남기기</span>
+                    <div class="flex gap-1.5" id="evening-mood-selector">
+                        <button onclick="setMood('evening', '😊')" class="mood-btn-evening text-lg hover:scale-125 transition" title="상쾌함">😊</button>
+                        <button onclick="setMood('evening', '😌')" class="mood-btn-evening text-lg hover:scale-125 transition" title="평온함">😌</button>
+                        <button onclick="setMood('evening', '🥱')" class="mood-btn-evening text-lg hover:scale-125 transition" title="나른함">🥱</button>
+                        <button onclick="setMood('evening', '😫')" class="mood-btn-evening text-lg hover:scale-125 transition" title="피곤함">😫</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 mt-1">
+                    <button onclick="copyClosingReportText()" class="py-2.5 px-4 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                        📋 결산 요약 복사
+                    </button>
+                    <button onclick="closeReportModal()" class="py-2.5 px-4 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-aqua-500 to-indigo-600 shadow-md shadow-indigo-500/20 hover:opacity-95 transition">
+                        오늘도 수고했어요!
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         20-20-20 눈 휴식 타이머 모달
+         ===================================================================== -->
+    <div id="eye-rest-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[65] hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center border border-emerald-200/60 dark:border-emerald-800/50">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-500 flex items-center justify-center text-3xl mb-3 animate-float">
+                👁️
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-800 dark:text-white">20-20-20 눈 휴식 시간</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                모니터에서 시선을 떼고 <strong class="text-emerald-600 dark:text-emerald-400">약 6m(20피트) 떨어진 먼 곳</strong>을 바라보며 눈을 천천히 깜빡여주세요.
+            </p>
+            <div class="my-6">
+                <span id="eye-timer-display" class="font-display text-5xl font-extrabold text-emerald-500 tabular-nums">20</span>
+                <span class="text-sm font-bold text-slate-400 block mt-1">초 남음</span>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="closeEyeModal(false)" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">닫기</button>
+                <button onclick="completeEyeRest()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 text-white shadow-md shadow-emerald-500/20">휴식 완료 체크</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         초기화 확인 모달
+         ===================================================================== -->
+    <div id="reset-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[65] hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-sm w-full p-6 border border-slate-100 dark:border-slate-800">
+            <h3 class="text-lg font-extrabold text-slate-800 dark:text-white mb-1.5">오늘의 건강 기록 초기화</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
+                오늘 기록된 수분 섭취, 기립, 스트레칭, 눈 휴식 내역이 모두 초기화됩니다. (누적 정원 성장은 유지됩니다)
+            </p>
+            <div class="flex justify-end gap-2.5">
+                <button id="cancel-reset-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 transition-colors">
+                    취소
+                </button>
+                <button id="confirm-reset-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-coral-500 to-peach-500 shadow-md shadow-coral-500/20">
+                    초기화하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         메인 앱 레이아웃 컨테이너
+         ===================================================================== -->
+    <div class="max-w-4xl mx-auto px-4 py-5 sm:py-8">
+
+        <!-- 최상단 유틸리티 바 (브랜드 배지 + 미니위젯 + 퇴근일지 + 다크모드) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-aqua-500 via-indigo-500 to-coral-500 text-white font-display font-extrabold flex items-center justify-center text-sm shadow-md">
+                    T
+                </div>
+                <div>
+                    <span class="font-display font-extrabold text-base tracking-tight text-slate-800 dark:text-white">틈핏 <span class="text-aqua-600 dark:text-aqua-400">TeumFit</span></span>
+                    <span class="hidden sm:inline-block text-xs text-slate-500 dark:text-slate-400 ml-2">일하는 틈틈이, 건강하게.</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- 방해 금지(회의 중) 빠른 토글 -->
+                <button id="dnd-quick-btn" onclick="toggleDND()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1 bg-white/80 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300" title="회의 중 알림 일시 정지">
+                    <span id="dnd-icon">🔔</span>
+                    <span class="hidden sm:inline" id="dnd-label">알림 활성</span>
+                </button>
+
+                <!-- 미니 위젯 토글 -->
+                <button onclick="toggleMiniWidget()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800 hover:bg-indigo-100 transition flex items-center gap-1">
+                    <span>🪟</span>
+                    <span>미니 위젯</span>
+                </button>
+
+                <!-- 건강 퇴근일지 열기 -->
+                <button onclick="openClosingReport()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-coral-500 to-peach-500 text-white shadow-sm hover:opacity-95 transition flex items-center gap-1">
+                    <span>🌙</span>
+                    <span>퇴근일지</span>
+                </button>
+
+                <!-- 다크모드 전환 -->
+                <button id="theme-toggle-btn" onclick="toggleDarkMode()" class="p-2 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-amber-300 hover:scale-105 transition" title="라이트/다크 모드 전환">
+                    <span id="theme-icon">🌙</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 히어로 대시보드 카드 -->
+        <header class="glass-panel rounded-3xl p-5 sm:p-7 shadow-xl shadow-indigo-950/[0.04] mb-5 relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-aqua-400 via-indigo-400 to-coral-400"></div>
+
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-aqua-50 to-coral-50 dark:from-slate-800 dark:to-slate-800 border border-white dark:border-slate-700 mb-2">
+                        <span class="w-2 h-2 rounded-full bg-gradient-to-r from-aqua-500 to-coral-500 animate-pulse"></span>
+                        <span class="text-[11px] font-bold bg-gradient-to-r from-aqua-600 to-coral-500 bg-clip-text text-transparent">
+                            하루 8번, 나를 위한 작은 쉼표
+                        </span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-white tracking-tight">
+                        오늘도 틈틈이 <span class="bg-gradient-to-r from-aqua-500 via-indigo-500 to-coral-500 bg-clip-text text-transparent">건강한 업무 루틴</span>
+                    </h1>
+                    <div class="flex flex-wrap items-center gap-3 mt-1.5">
+                        <p id="today-date" class="text-xs font-medium text-slate-500 dark:text-slate-400"></p>
+                        <!-- 출근 기분 기록 미니 바 -->
+                        <div class="flex items-center gap-1 bg-white/70 dark:bg-slate-800/70 px-2.5 py-0.5 rounded-full border border-slate-200/60 dark:border-slate-700">
+                            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">출근 컨디션:</span>
+                            <button onclick="setMood('morning', '😄')" class="mood-btn-morning text-sm hover:scale-125 transition opacity-60" data-mood="😄">😄</button>
+                            <button onclick="setMood('morning', '🙂')" class="mood-btn-morning text-sm hover:scale-125 transition opacity-60" data-mood="🙂">🙂</button>
+                            <button onclick="setMood('morning', '😐')" class="mood-btn-morning text-sm hover:scale-125 transition opacity-60" data-mood="😐">😐</button>
+                            <button onclick="setMood('morning', '😴')" class="mood-btn-morning text-sm hover:scale-125 transition opacity-60" data-mood="😴">😴</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 실시간 시계 & 다음 체크 카운트다운 + 미루기(Snooze) -->
+                <div class="bg-white/90 dark:bg-slate-800/90 rounded-2xl p-3.5 border border-slate-100 dark:border-slate-700 shadow-sm flex md:flex-col items-center md:items-end justify-between min-w-[225px]">
+                    <div class="text-left md:text-right">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">현재 시각</span>
+                        <span id="live-clock" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white tabular-nums tracking-tight">00:00:00</span>
+                    </div>
+                    <div class="mt-0 md:mt-2 flex flex-col items-end gap-1.5">
+                        <span id="next-schedule-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-[11px] font-bold text-indigo-600 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-800">
+                        </span>
+                        <!-- 빠른 미루기 버튼 그룹 -->
+                        <div class="flex items-center gap-1 text-[10px]">
+                            <span class="text-slate-400 font-semibold">미루기:</span>
+                            <button onclick="snoozeReminder(5)" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900 font-bold text-slate-600 dark:text-slate-300">+5분</button>
+                            <button onclick="snoozeReminder(10)" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900 font-bold text-slate-600 dark:text-slate-300">+10분</button>
+                            <button onclick="snoozeReminder(15)" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900 font-bold text-slate-600 dark:text-slate-300">+15분</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4대 핵심 지표 & 듀얼 프로그레스 바 -->
+            <div class="mt-5 pt-5 border-t border-slate-200/60 dark:border-slate-700/60">
+                <div class="flex items-end justify-between mb-2">
+                    <div>
+                        <span class="text-sm font-extrabold text-slate-800 dark:text-white">오늘의 종합 건강 실천율</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 ml-1.5">(물·기립·스트레칭·눈 휴식 통합)</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="progress-percent" class="font-display text-2xl sm:text-3xl font-extrabold bg-gradient-to-r from-aqua-600 via-indigo-500 to-coral-500 bg-clip-text text-transparent">0%</span>
+                    </div>
+                </div>
+                
+                <div class="w-full h-3.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 flex gap-0.5 shadow-inner mb-4">
+                    <div id="water-progress-bar" class="h-full rounded-l-full bg-gradient-to-r from-aqua-400 to-blue-500 transition-all duration-500" style="width: 0%"></div>
+                    <div id="stretch-progress-bar" class="h-full rounded-r-full bg-gradient-to-r from-coral-400 to-peach-500 transition-all duration-500" style="width: 0%"></div>
+                </div>
+
+                <!-- 4종 핵심 요약 미니 카드 -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <!-- 1) 수분 섭취 -->
+                    <div class="rounded-2xl p-3 bg-aqua-50/80 dark:bg-aqua-950/40 border border-aqua-200/70 dark:border-aqua-800/50 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] font-bold text-aqua-700 dark:text-aqua-300 block">💧 수분 섭취</span>
+                            <span class="font-display text-base sm:text-lg font-extrabold text-slate-800 dark:text-white"><span id="dash-water-ml">0</span><span class="text-xs font-normal text-slate-400">/<span id="dash-water-goal">1600</span>ml</span></span>
+                        </div>
+                        <span id="water-count" class="text-xs font-extrabold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-aqua-600 dark:text-aqua-300">0/8</span>
+                    </div>
+
+                    <!-- 2) 자리에서 일어나기 -->
+                    <div class="rounded-2xl p-3 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] font-bold text-amber-700 dark:text-amber-300 block">🚶 기립 횟수</span>
+                            <span class="font-display text-base sm:text-lg font-extrabold text-slate-800 dark:text-white"><span id="dash-stand-count">0</span><span class="text-xs font-normal text-slate-400">회</span></span>
+                        </div>
+                        <span id="dash-last-stand" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-amber-700 dark:text-amber-300">기록 없음</span>
+                    </div>
+
+                    <!-- 3) 목돌리고 스트레칭 -->
+                    <div class="rounded-2xl p-3 bg-coral-50/80 dark:bg-coral-950/30 border border-coral-200/70 dark:border-coral-800/50 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] font-bold text-coral-600 dark:text-coral-300 block">🧘 스트레칭</span>
+                            <span class="font-display text-base sm:text-lg font-extrabold text-slate-800 dark:text-white"><span id="stretch-count">0</span><span class="text-xs font-normal text-slate-400">/8회</span></span>
+                        </div>
+                        <span id="dash-today-bodypart" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-coral-600 dark:text-coral-300">목·어깨</span>
+                    </div>
+
+                    <!-- 4) 20-20-20 눈 휴식 -->
+                    <div class="rounded-2xl p-3 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 block">👁️ 눈 휴식</span>
+                            <span class="font-display text-base sm:text-lg font-extrabold text-slate-800 dark:text-white"><span id="dash-eye-count">0</span><span class="text-xs font-normal text-slate-400">회</span></span>
+                        </div>
+                        <button onclick="openEyeModal()" class="text-[10px] font-extrabold px-2 py-1 rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 transition">20초 휴식</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- =====================================================================
+             메인 내비게이션 탭 바 (4개 섹션)
+             ===================================================================== -->
+        <nav class="flex gap-1.5 p-1.5 glass-panel rounded-2xl mb-6 overflow-x-auto no-scrollbar shadow-sm">
+            <button onclick="switchTab('home')" id="tab-btn-home" class="tab-btn flex-1 min-w-[110px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-gradient-to-r from-aqua-500 to-indigo-600 text-white shadow-md">
+                🏠 오늘의 루틴
+            </button>
+            <button onclick="switchTab('focus')" id="tab-btn-focus" class="tab-btn flex-1 min-w-[110px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800/60">
+                ⏱️ 집중·스트레칭·마음
+            </button>
+            <button onclick="switchTab('report')" id="tab-btn-report" class="tab-btn flex-1 min-w-[110px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800/60">
+                🌱 건강 정원 & 리포트
+            </button>
+            <button onclick="switchTab('settings')" id="tab-btn-settings" class="tab-btn flex-1 min-w-[110px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800/60">
+                ⚙️ 맞춤 설정 & 백업
+            </button>
+        </nav>
+
+        <!-- =====================================================================
+             [TAB 1] 오늘의 루틴 (홈: 수분 물병 + 기립 트래커 + 8타임 체크리스트)
+             ===================================================================== -->
+        <div id="tab-view-home" class="tab-view space-y-5">
+            
+            <!-- 인터랙티브 수분 섭취 물병 & 자리에서 일어나기 듀얼 카드 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                <!-- ① 수분 섭취 관리 카드 (물결 SVG 애니메이션) -->
+                <section class="glass-panel rounded-3xl p-5 shadow-sm flex items-center gap-4">
+                    <!-- SVG 물병 시각화 -->
+                    <div class="relative w-20 h-32 shrink-0 flex items-center justify-center">
+                        <svg viewBox="0 0 80 130" class="w-full h-full drop-shadow-md">
+                            <defs>
+                                <clipPath id="bottle-clip">
+                                    <path d="M28,10 L52,10 L52,22 L64,36 C66,39 67,43 67,47 L67,114 C67,120 62,125 56,125 L24,125 C18,125 13,120 13,114 L13,47 C13,43 14,39 16,36 L28,22 Z" />
+                                </clipPath>
+                                <linearGradient id="water-grad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#22d3ee" />
+                                    <stop offset="100%" stop-color="#0284c7" />
+                                </linearGradient>
+                            </defs>
+                            <!-- 병 외곽 배경 -->
+                            <path d="M28,10 L52,10 L52,22 L64,36 C66,39 67,43 67,47 L67,114 C67,120 62,125 56,125 L24,125 C18,125 13,120 13,114 L13,47 C13,43 14,39 16,36 L28,22 Z" fill="rgba(224, 242, 254, 0.45)" stroke="#38bdf8" stroke-width="2.5" />
+                            <!-- 병 뚜껑 -->
+                            <rect x="26" y="3" width="28" height="8" rx="3" fill="#0284c7" />
+                            <!-- 채워지는 물 영역 -->
+                            <g clip-path="url(#bottle-clip)">
+                                <rect id="bottle-water-rect" x="0" y="125" width="80" height="125" fill="url(#water-grad)" style="transition: y 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);" />
+                            </g>
+                            <!-- 퍼센트 텍스트 -->
+                            <text id="bottle-percent-text" x="40" y="78" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">0%</text>
+                        </svg>
+                    </div>
+
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-extrabold text-slate-800 dark:text-white">💧 수분 섭취 트래커</h3>
+                            <span id="water-goal-badge" class="text-[11px] font-bold text-aqua-600 dark:text-aqua-400">목표 1600ml</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            현재 <strong id="water-current-text" class="text-aqua-600 dark:text-aqua-400 text-sm">0ml</strong> 마셨어요
+                        </p>
+                        <!-- 용량별 원클릭 버튼 -->
+                        <div class="grid grid-cols-2 gap-1.5 mt-3">
+                            <button onclick="addWaterIntake(100)" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-aqua-50 dark:bg-aqua-950/60 text-aqua-700 dark:text-aqua-300 border border-aqua-200/80 dark:border-aqua-800 hover:bg-aqua-100 active:scale-95 transition">+ 100ml</button>
+                            <button onclick="addWaterIntake(200)" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-aqua-500 to-blue-500 text-white shadow-sm hover:opacity-95 active:scale-95 transition">+ 200ml (1잔)</button>
+                            <button onclick="addWaterIntake(300)" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-aqua-50 dark:bg-aqua-950/60 text-aqua-700 dark:text-aqua-300 border border-aqua-200/80 dark:border-aqua-800 hover:bg-aqua-100 active:scale-95 transition">+ 300ml</button>
+                            <button onclick="addWaterIntake(500)" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-aqua-50 dark:bg-aqua-950/60 text-aqua-700 dark:text-aqua-300 border border-aqua-200/80 dark:border-aqua-800 hover:bg-aqua-100 active:scale-95 transition">+ 500ml</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ② 자리에서 일어나기 & 걷기 타이머 카드 -->
+                <section class="glass-panel rounded-3xl p-5 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-extrabold text-slate-800 dark:text-white">🚶 자리에서 일어나기</h3>
+                            <span id="stand-interval-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">60분 간격</span>
+                        </div>
+                        <div class="mt-2 flex items-center justify-between bg-amber-50/70 dark:bg-amber-950/30 px-3.5 py-2.5 rounded-2xl border border-amber-200/60 dark:border-amber-800/40">
+                            <div>
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400 block">마지막으로 움직인 시간</span>
+                                <span id="last-stand-detail" class="text-sm font-extrabold text-amber-700 dark:text-amber-300">아직 기록 전이에요</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400 block">오늘 기립</span>
+                                <span class="font-display text-lg font-extrabold text-slate-800 dark:text-white"><span id="stand-total-detail">0</span>회</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 flex items-center gap-2">
+                        <button onclick="recordStandUp()" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/20 hover:opacity-95 active:scale-95 transition">
+                            🙌 지금 일어났어요! (+1)
+                        </button>
+                        <button id="walk-timer-btn" onclick="toggleWalkTimer()" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 transition tabular-nums">
+                            ⏱️ 2분 걷기
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 정시 스마트 리마인더 컨트롤 바 -->
+            <section class="glass-panel rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
+                        🔔
+                    </div>
+                    <div>
+                        <h2 class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-white">정시 스마트 리마인더</h2>
+                        <p id="notification-status-text" class="text-[11px] text-slate-500 dark:text-slate-400">브라우저 알림 상태를 확인 중입니다...</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 justify-end">
+                    <button id="request-notif-btn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800">
+                        알림 권한 허용
+                    </button>
+                    <button id="test-notif-btn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 dark:bg-slate-700 text-white hover:bg-slate-700 transition active:scale-95">
+                        🔔 알림 & 사운드 테스트
+                    </button>
+                </div>
+            </section>
+
+            <!-- 기존 8타임 업무 시간 물 한잔 & 목돌리고 스트레칭 체크리스트 -->
+            <main class="space-y-3" id="timeline-container">
+                <!-- JavaScript로 8개 타임 + 점심시간 배너 렌더링 -->
+            </main>
+        </div>
+
+        <!-- =====================================================================
+             [TAB 2] 집중 타이머 · 요일별 스트레칭 · 눈 건강 · 마음 리셋
+             ===================================================================== -->
+        <div id="tab-view-focus" class="tab-view hidden space-y-5">
+            
+            <!-- ⑥ 업무 집중 타이머 (포모도로 & 루틴 연동) -->
+            <section class="glass-panel rounded-3xl p-6 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <span class="text-[11px] font-extrabold text-indigo-500 uppercase tracking-wider">FOCUS & BREAK TIMER</span>
+                        <h2 class="text-lg font-extrabold text-slate-800 dark:text-white">⏱️ 업무 집중 타이머</h2>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button onclick="setFocusPreset(25, 5)" class="focus-preset-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white" data-focus="25">25분 집중 / 5분 휴식</button>
+                        <button onclick="setFocusPreset(50, 10)" class="focus-preset-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" data-focus="50">50분 / 10분</button>
+                        <button onclick="setFocusPreset(60, 10)" class="focus-preset-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" data-focus="60">60분 루틴</button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50/90 dark:bg-slate-800/80 rounded-2xl p-6 text-center border border-slate-200/60 dark:border-slate-700">
+                    <span id="focus-mode-badge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 mb-2">
+                        🔥 집중 모드 (종료 시 건강 알림 자동 연동)
+                    </span>
+                    <div id="focus-timer-display" class="font-display text-5xl sm:text-6xl font-extrabold text-slate-800 dark:text-white tabular-nums tracking-tight my-2">
+                        25:00
+                    </div>
+                    <div class="flex items-center justify-center gap-3 mt-4">
+                        <button id="focus-start-btn" onclick="toggleFocusTimer()" class="px-6 py-2.5 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-indigo-600 to-purple-600 shadow-md shadow-indigo-500/25 hover:opacity-95 transition">
+                            ▶ 집중 시작
+                        </button>
+                        <button onclick="resetFocusTimer()" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-300 transition">
+                            ↺ 리셋
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ③ 직장인 맞춤 요일별 스트레칭 가이드 & 타이머 -->
+            <section class="glass-panel rounded-3xl p-6 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <span class="text-[11px] font-extrabold text-coral-500 uppercase tracking-wider">DAILY TARGETED STRETCHING</span>
+                        <h2 class="text-lg font-extrabold text-slate-800 dark:text-white">🧘 요일별 맞춤 스트레칭 가이드</h2>
+                    </div>
+                    <!-- 요일 선택 필 -->
+                    <div class="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl" id="stretch-day-selector">
+                        <button onclick="selectStretchDay(1)" class="day-pill px-2.5 py-1 rounded-lg text-xs font-bold" data-day="1">월</button>
+                        <button onclick="selectStretchDay(2)" class="day-pill px-2.5 py-1 rounded-lg text-xs font-bold" data-day="2">화</button>
+                        <button onclick="selectStretchDay(3)" class="day-pill px-2.5 py-1 rounded-lg text-xs font-bold" data-day="3">수</button>
+                        <button onclick="selectStretchDay(4)" class="day-pill px-2.5 py-1 rounded-lg text-xs font-bold" data-day="4">목</button>
+                        <button onclick="selectStretchDay(5)" class="day-pill px-2.5 py-1 rounded-lg text-xs font-bold" data-day="5">금</button>
+                    </div>
+                </div>
+
+                <div id="stretch-guide-card" class="rounded-2xl p-5 bg-gradient-to-br from-coral-50/90 to-peach-50/80 dark:from-coral-950/30 dark:to-slate-800/80 border border-coral-200/70 dark:border-coral-800/50">
+                    <!-- JS로 요일별 SVG 일러스트 + 동작 설명 + 30초/60초 타이머 렌더링 -->
+                </div>
+            </section>
+
+            <!-- ④ 눈 건강 관리 & ⑤ 마음 리셋 (2열 그리드) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                
+                <!-- ④ 20-20-20 눈 건강 관리 -->
+                <section class="glass-panel rounded-3xl p-5 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-base font-extrabold text-slate-800 dark:text-white">👁️ 20-20-20 눈 건강</h3>
+                            <label class="inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="eye-notif-toggle" onchange="toggleEyeNotifSetting()" class="sr-only peer" checked>
+                                <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-emerald-500"></div>
+                                <span class="ml-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">20분 알림</span>
+                            </label>
+                        </div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-emerald-50/70 dark:bg-emerald-950/30 p-3 rounded-2xl border border-emerald-200/60 dark:border-emerald-800/40">
+                            <strong>20분</strong> 작업 후, <strong>약 6m(20피트)</strong> 떨어진 사물을 <strong>20초간</strong> 바라보며 의식적으로 눈을 10회 깜빡여 안구 건조를 예방하세요.
+                        </p>
+                    </div>
+                    <div class="mt-4 flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-500 dark:text-slate-400">오늘 눈 휴식: <strong id="focus-tab-eye-count" class="text-emerald-600 dark:text-emerald-400">0회</strong></span>
+                        <button onclick="openEyeModal()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 text-white shadow-sm hover:bg-emerald-600 transition">
+                            ▶ 지금 20초 눈 휴식
+                        </button>
+                    </div>
+                </section>
+
+                <!-- ⑤ 마음 리셋 (1분 심호흡 & 스트레스 자가 체크) -->
+                <section class="glass-panel rounded-3xl p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-base font-extrabold text-slate-800 dark:text-white">🌿 마음 리셋 (1분 심호흡)</h3>
+                        <span id="breath-status-text" class="text-xs font-extrabold text-indigo-500">준비됨</span>
+                    </div>
+
+                    <!-- 호흡 애니메이션 원 -->
+                    <div class="flex items-center justify-between gap-4 my-3 bg-indigo-50/60 dark:bg-slate-800/80 p-4 rounded-2xl border border-indigo-100 dark:border-slate-700">
+                        <div class="w-20 h-20 flex items-center justify-center shrink-0">
+                            <div id="breath-circle" class="breath-circle w-12 h-12 rounded-full bg-gradient-to-br from-aqua-400 to-indigo-500 flex items-center justify-center text-white text-xs font-extrabold shadow-lg">
+                                호흡
+                            </div>
+                        </div>
+                        <div class="flex-1">
+                            <p id="mind-comfort-msg" class="text-xs font-semibold text-slate-700 dark:text-slate-200 leading-relaxed">
+                                "잠시 어깨의 힘을 빼고 깊게 숨을 들이마셔 보세요. 지금도 충분히 잘하고 있어요."
+                            </p>
+                            <button id="breath-start-btn" onclick="toggleBreathingExercise()" class="mt-2.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                                ▶ 1분 심호흡 시작
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 업무 스트레스 5단계 자가 체크 -->
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="text-xs font-bold text-slate-500 dark:text-slate-400">현재 스트레스 지수:</span>
+                        <div class="flex gap-1" id="stress-level-buttons">
+                            <button onclick="setStressLevel(1)" class="stress-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800" data-level="1">1 여유</button>
+                            <button onclick="setStressLevel(2)" class="stress-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800" data-level="2">2 보통</button>
+                            <button onclick="setStressLevel(3)" class="stress-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800" data-level="3">3 약간</button>
+                            <button onclick="setStressLevel(4)" class="stress-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800" data-level="4">4 높음</button>
+                            <button onclick="setStressLevel(5)" class="stress-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800" data-level="5">5 휴식필요</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             [TAB 3] 나만의 건강 정원 & 건강 습관 리포트 (일간·주간·월간)
+             ===================================================================== -->
+        <div id="tab-view-report" class="tab-view hidden space-y-5">
+            
+            <!-- ① 나만의 건강 정원 (시들지 않는 긍정 보상형 식물 성장 시스템) -->
+            <section class="glass-panel rounded-3xl p-6 shadow-sm relative overflow-hidden">
+                <div class="flex flex-col md:flex-row items-center gap-6">
+                    <!-- SVG 화분 & 성장 식물 일러스트 -->
+                    <div class="w-40 h-44 rounded-3xl bg-gradient-to-b from-sky-100/80 to-emerald-100/80 dark:from-slate-800 dark:to-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/50 flex flex-col items-center justify-center p-3 shrink-0 shadow-inner">
+                        <svg id="garden-plant-svg" viewBox="0 0 120 130" class="w-32 h-32">
+                            <!-- JavaScript로 성장 단계(씨앗/새싹/성장/꽃 피우기) 렌더링 -->
+                        </svg>
+                        <span id="garden-stage-badge" class="mt-1 px-3 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500 text-white shadow-2xs">
+                            1단계 · 씨앗
+                        </span>
+                    </div>
+
+                    <div class="flex-1 text-center md:text-left">
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold mb-1.5">
+                            🌱 나만의 건강 정원 (절대 시들지 않아요!)
+                        </div>
+                        <h2 id="garden-title" class="text-xl font-extrabold text-slate-800 dark:text-white">작은 건강 씨앗이 싹틀 준비를 해요</h2>
+                        <p id="garden-desc" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                            건강 루틴을 실천할 때마다 정원의 식물이 무럭무럭 자라납니다. 바쁜 날 쉬어가도 식물은 시들지 않고 당신을 기다려요!
+                        </p>
+
+                        <!-- 성장 로드맵 바 -->
+                        <div class="mt-4">
+                            <div class="flex justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
+                                <span>🌱 1일차 씨앗</span>
+                                <span>🌿 3일차 새싹</span>
+                                <span>🪴 7일차 성장</span>
+                                <span>🌸 30일차 개화</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5">
+                                <div id="garden-progress-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-500 to-pink-500 transition-all duration-500" style="width: 10%"></div>
+                            </div>
+                            <div class="flex justify-between items-center mt-2 text-xs">
+                                <span class="font-bold text-emerald-600 dark:text-emerald-400">누적 실천 포인트: <strong id="garden-total-points">0</strong> pt</span>
+                                <span class="font-bold text-indigo-600 dark:text-indigo-400">🔥 연속 달성: <strong id="streak-days-text">1</strong>일째</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ⑧ 건강 습관 통계 리포트 (일간 / 주간 / 월간 + 날짜별 조회) -->
+            <section class="glass-panel rounded-3xl p-6 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <span class="text-[11px] font-extrabold text-indigo-500 uppercase tracking-wider">WELLNESS ANALYTICS</span>
+                        <h2 class="text-lg font-extrabold text-slate-800 dark:text-white">📊 건강 습관 실천 리포트</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                            <button onclick="switchReportPeriod('daily')" class="report-period-btn px-3 py-1 rounded-lg text-xs font-extrabold bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-2xs" data-period="daily">일간</button>
+                            <button onclick="switchReportPeriod('weekly')" class="report-period-btn px-3 py-1 rounded-lg text-xs font-extrabold text-slate-500 dark:text-slate-400" data-period="weekly">주간 (7일)</button>
+                            <button onclick="switchReportPeriod('monthly')" class="report-period-btn px-3 py-1 rounded-lg text-xs font-extrabold text-slate-500 dark:text-slate-400" data-period="monthly">월간 (30일)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 실천율 막대 그래프 영역 -->
+                <div class="bg-slate-50/90 dark:bg-slate-800/70 rounded-2xl p-4 border border-slate-200/60 dark:border-slate-700 mb-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <span id="chart-title" class="text-xs font-extrabold text-slate-700 dark:text-slate-200">오늘 시간대별 루틴 실천 현황</span>
+                        <span id="chart-avg-badge" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">평균 달성률 0%</span>
+                    </div>
+                    <div id="report-chart-container" class="h-44 flex items-end justify-between gap-1.5 pt-4 px-1">
+                        <!-- JS로 막대 그래프 렌더링 -->
+                    </div>
+                </div>
+
+                <!-- 과거 날짜별 기록 조회 -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-slate-200/60 dark:border-slate-700">
+                    <div class="flex items-center gap-2">
+                        <label for="history-date-picker" class="text-xs font-extrabold text-slate-700 dark:text-slate-200">📅 날짜별 기록 조회:</label>
+                        <input type="date" id="history-date-picker" onchange="inspectHistoryDate(this.value)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                    </div>
+                    <div id="history-date-summary" class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        날짜를 선택하면 해당 일자의 수분·기립·스트레칭 기록을 확인할 수 있습니다.
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- =====================================================================
+             [TAB 4] 개인 맞춤 설정 & 데이터 백업/복원
+             ===================================================================== -->
+        <div id="tab-view-settings" class="tab-view hidden space-y-5">
+            
+            <!-- ⑦ 개인 맞춤 근무시간 & 건강 목표 설정 -->
+            <section class="glass-panel rounded-3xl p-6 shadow-sm space-y-5">
+                <div>
+                    <span class="text-[11px] font-extrabold text-aqua-600 dark:text-aqua-400 uppercase tracking-wider">PERSONALIZATION</span>
+                    <h2 class="text-lg font-extrabold text-slate-800 dark:text-white">⚙️ 근무시간 및 건강 목표 맞춤 설정</h2>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- 출퇴근 시간 -->
+                    <div class="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700">
+                        <label class="text-xs font-extrabold text-slate-700 dark:text-slate-200 block mb-2">🏢 출근 / 퇴근 시간 설정</label>
+                        <div class="flex items-center gap-2">
+                            <input type="time" id="setting-work-start" value="09:00" class="flex-1 px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                            <span class="text-slate-400 font-bold">~</span>
+                            <input type="time" id="setting-work-end" value="18:00" class="flex-1 px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1.5">퇴근 시각이 되면 자동으로 건강 퇴근일지를 안내해 드려요.</p>
+                    </div>
+
+                    <!-- 점심시간 설정 -->
+                    <div class="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700">
+                        <label class="text-xs font-extrabold text-slate-700 dark:text-slate-200 block mb-2">🍱 점심 휴식 시간 (알림 제외)</label>
+                        <div class="flex items-center gap-2">
+                            <input type="time" id="setting-lunch-start" value="12:00" class="flex-1 px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                            <span class="text-slate-400 font-bold">~</span>
+                            <input type="time" id="setting-lunch-end" value="13:30" class="flex-1 px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1.5">식사 시간에는 방해받지 않도록 알림이 울리지 않습니다.</p>
+                    </div>
+
+                    <!-- 일일 수분 목표량 & 기립 간격 -->
+                    <div class="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700">
+                        <label class="text-xs font-extrabold text-slate-700 dark:text-slate-200 block mb-2">💧 일일 수분 목표 & 🚶 기립 알림 간격</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="setting-water-goal" class="px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                <option value="1200">수분 1,200ml</option>
+                                <option value="1600" selected>수분 1,600ml (권장)</option>
+                                <option value="2000">수분 2,000ml</option>
+                                <option value="2500">수분 2,500ml</option>
+                            </select>
+                            <select id="setting-stand-interval" class="px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                <option value="30">기립 30분 간격</option>
+                                <option value="45">기립 45분 간격</option>
+                                <option value="60" selected>기립 60분 간격</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 알림음 선택 & 음량 조절 -->
+                    <div class="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700">
+                        <label class="text-xs font-extrabold text-slate-700 dark:text-slate-200 block mb-2">🎵 알림음 스타일 & 음량 조절</label>
+                        <div class="flex items-center gap-2">
+                            <select id="setting-sound-type" class="px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                <option value="chime">맑은 3화음 차임벨</option>
+                                <option value="water">청량한 물방울 소리</option>
+                                <option value="bell">부드러운 웰니스 벨</option>
+                            </select>
+                            <input type="range" id="setting-sound-volume" min="0" max="100" value="70" class="flex-1 accent-indigo-600">
+                            <button onclick="playChimeSound()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300">미리듣기</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 휴무일 지정 -->
+                <div class="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700">
+                    <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200 block mb-2">🗓️ 휴무일 지정 (선택한 요일은 자동 알림이 울리지 않습니다)</span>
+                    <div class="flex flex-wrap gap-2" id="rest-days-checkboxes">
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer"><input type="checkbox" value="1" class="rest-day-chk"> 월</label>
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer"><input type="checkbox" value="2" class="rest-day-chk"> 화</label>
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer"><input type="checkbox" value="3" class="rest-day-chk"> 수</label>
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer"><input type="checkbox" value="4" class="rest-day-chk"> 목</label>
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer"><input type="checkbox" value="5" class="rest-day-chk"> 금</label>
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer"><input type="checkbox" value="6" class="rest-day-chk" checked> 토</label>
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer"><input type="checkbox" value="0" class="rest-day-chk" checked> 일</label>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="saveUserSettings()" class="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-gradient-to-r from-aqua-500 to-indigo-600 shadow-md shadow-indigo-500/20 hover:opacity-95 transition">
+                        💾 맞춤 설정 저장하기
+                    </button>
+                </div>
+            </section>
+
+            <!-- 데이터 백업 및 복원 -->
+            <section class="glass-panel rounded-3xl p-6 shadow-sm">
+                <h3 class="text-base font-extrabold text-slate-800 dark:text-white mb-1">📦 건강 데이터 백업 및 복원</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                    브라우저 캐시 삭제에 대비해 누적된 건강 기록과 정원 성장 데이터를 JSON 파일로 안전하게 보관하거나 복원할 수 있습니다.
+                </p>
+                <div class="flex flex-wrap gap-3">
+                    <button onclick="exportBackupJSON()" class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-slate-800 dark:bg-slate-700 text-white hover:bg-slate-700 transition">
+                        ⬇️ 데이터 백업 다운로드 (.json)
+                    </button>
+                    <label class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition cursor-pointer">
+                        ⬆️ 백업 파일 불러오기
+                        <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                    </label>
+                </div>
+            </section>
+        </div>
+
+        <!-- 공통 하단 푸터 -->
+        <footer class="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400 px-2">
+            <p class="flex items-center gap-1.5 font-medium">
+                <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+                <strong>틈핏 TeumFit</strong> · 하루 8번, 나를 위한 작은 쉼표. (데이터 자동 누적 저장)
+            </p>
+            <button id="open-reset-modal-btn" class="px-4 py-2 rounded-xl font-bold text-coral-600 dark:text-coral-400 bg-white/80 dark:bg-slate-800/80 hover:bg-coral-50 border border-coral-200/70 dark:border-coral-800/50 transition-all flex items-center gap-1.5">
+                ↺ 오늘 기록 초기화
+            </button>
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 틈핏 TeumFit - 일하는 틈틈이, 건강하게. 통합 애플리케이션 로직
+         * 기존 'office_wellness_tracker_v2' 데이터 완벽 호환 및 확장
+         * ============================================================================
+         */
+
+        const LEGACY_STORAGE_KEY = 'office_wellness_tracker_v2';
+        const TEUMFIT_STORAGE_KEY = 'teumfit_data_v1';
+
+        // 기본 8타임 업무 스케줄 (기존 코드 구조 100% 호환)
+        const SCHEDULE_DATA = [
+            { id: '09:00', hour: 9,  label: '09:00', period: '오전', desc: '업무 시작! 시원한 물 한잔 마시고 목을 천천히 돌려주세요', type: 'work' },
+            { id: '10:00', hour: 10, label: '10:00', period: '오전', desc: '집중 타임 리프레시! 자리에서 일어나 어깨와 목 스트레칭', type: 'work' },
+            { id: '11:00', hour: 11, label: '11:00', period: '오전', desc: '점심 식사 1시간 전, 수분 한 잔으로 컨디션 유지하기', type: 'work' },
+            { id: 'LUNCH', startHour: 12, endHour: 13.5, label: '12:00 ~ 13:30', period: '점심', desc: '맛있는 점심 식사와 여유로운 오후를 위한 꿀같은 휴식 시간 ☀️', type: 'lunch' },
+            { id: '14:00', hour: 14, label: '14:00', period: '오후', desc: '식곤증 타파! 자리에서 일어나 목돌리고 가볍게 몸 풀기', type: 'work' },
+            { id: '15:00', hour: 15, label: '15:00', period: '오후', desc: '나른한 오후 3시, 물 한잔으로 뇌에 산소와 활력 공급하기', type: 'work' },
+            { id: '16:00', hour: 16, label: '16:00', period: '오후', desc: '거북목 탈출! 일어서서 좌우로 목돌리고 허리 쭉 펴기', type: 'work' },
+            { id: '17:00', hour: 17, label: '17:00', period: '오후', desc: '마무리 업무 전 마지막 수분 보충 & 간단한 스트레칭', type: 'work' },
+            { id: '18:00', hour: 18, label: '18:00', period: '오후', desc: '퇴근 시간! 물 한잔과 스트레칭으로 개운하게 하루 마무리', type: 'work' }
+        ];
+
+        // 요일별 맞춤 스트레칭 데이터
+        const STRETCH_BY_DAY = {
+            1: {
+                dayName: '월요일', part: '목과 어깨', title: '거북목·라운드숄더 타파 루틴',
+                steps: '1. 오른손으로 왼쪽 머리를 지그시 눌러 목 옆선을 15초 늘려주세요.\n2. 양손을 깍지 끼고 머리 뒤로 젖히며 가슴을 활짝 열어주세요.\n3. 어깨를 귀 쪽으로 으쓱 올렸다가 툭 떨어뜨리기를 5회 반복합니다.',
+                svg: `<svg viewBox="0 0 120 100" class="w-24 h-20 mx-auto"><circle cx="60" cy="28" r="14" fill="#fb7185"/><path d="M35,85 C35,55 85,55 85,85" fill="#fda4af"/><path d="M46,24 Q30,15 38,42" stroke="#e11d48" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M74,20 L84,12 M77,28 L88,24" stroke="#f97316" stroke-width="2.5" stroke-linecap="round"/></svg>`
+            },
+            2: {
+                dayName: '화요일', part: '허리와 골반', title: '장시간 좌식 피로 해소 루틴',
+                steps: '1. 의자 끝에 걸터앉아 오른쪽 발목을 왼쪽 무릎 위에 올립니다.\n2. 허리를 곧게 편 상태로 상체를 천천히 앞으로 숙여 엉덩이 근육을 이완합니다.\n3. 자리에서 일어나 양손으로 허리를 받치고 뒤로 부드럽게 젖혀주세요.',
+                svg: `<svg viewBox="0 0 120 100" class="w-24 h-20 mx-auto"><circle cx="60" cy="22" r="12" fill="#fb923c"/><rect x="46" y="38" width="28" height="30" rx="10" fill="#fdba74"/><path d="M40,52 Q60,44 80,52" stroke="#ea580c" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M48,68 L42,92 M72,68 L78,92" stroke="#f97316" stroke-width="5" stroke-linecap="round"/></svg>`
+            },
+            3: {
+                dayName: '수요일', part: '손목과 손가락', title: '키보드·마우스 터널증후군 예방',
+                steps: '1. 오른팔을 앞으로 쭉 펴고 왼손으로 손가락을 몸쪽으로 당겨 15초 유지합니다.\n2. 반대로 손등이 앞을 향하게 꺾어 아래로 지그시 눌러줍니다.\n3. 양손을 가볍게 털어주고 주먹을 쥐었다 펴기를 10회 반복하세요.',
+                svg: `<svg viewBox="0 0 120 100" class="w-24 h-20 mx-auto"><path d="M25,60 L65,60 L78,42" stroke="#06b6d4" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M68,35 L58,52" stroke="#f43f5e" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="78" cy="42" r="6" fill="#22d3ee"/></svg>`
+            },
+            4: {
+                dayName: '목요일', part: '등과 승모근', title: '뭉친 날개뼈·등 근육 풀어주기',
+                steps: '1. 양손을 깍지 끼고 손바닥이 앞을 향하게 쭉 뻗으며 등을 둥글게 맙니다.\n2. 시선은 배꼽을 바라보며 날개뼈 사이가 늘어나는 느낌을 20초 유지하세요.\n3. 양팔을 W자 모양으로 만들어 날개뼈를 등 뒤로 조여줍니다.',
+                svg: `<svg viewBox="0 0 120 100" class="w-24 h-20 mx-auto"><circle cx="60" cy="24" r="12" fill="#818cf8"/><path d="M35,45 Q60,30 85,45" stroke="#4f46e5" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M42,46 L32,32 M78,46 L88,32" stroke="#6366f1" stroke-width="5" stroke-linecap="round"/></svg>`
+            },
+            5: {
+                dayName: '금요일', part: '전신 이완', title: '한 주 피로 씻어내는 기지개 루틴',
+                steps: '1. 자리에서 일어나 양발을 어깨너비로 벌리고 두 팔을 하늘 높이 뻗습니다.\n2. 발뒤꿈치를 살짝 들어 올리며 온몸을 위아래로 길게 늘려주세요.\n3. 상체를 좌우로 천천히 기울여 옆구리까지 시원하게 이완합니다.',
+                svg: `<svg viewBox="0 0 120 100" class="w-24 h-20 mx-auto"><circle cx="60" cy="26" r="11" fill="#10b981"/><path d="M44,12 L52,38 L68,38 L76,12" stroke="#059669" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="48" y="38" width="24" height="32" rx="8" fill="#34d399"/><path d="M52,70 L48,94 M68,70 L72,94" stroke="#059669" stroke-width="5" stroke-linecap="round"/></svg>`
+            }
+        };
+
+        const COMFORT_MESSAGES = [
+            "잠시 어깨의 힘을 빼고 깊게 숨을 들이마셔 보세요. 지금도 충분히 잘하고 있어요.",
+            "바쁜 업무 속에서도 나를 돌보는 1분은 결코 낭비가 아닙니다.",
+            "눈을 감고 미간의 긴장을 풀어보세요. 오늘 하루도 당신 편이에요.",
+            "물 한 모금과 깊은 호흡 하나가 오후의 집중력을 다시 깨워줍니다.",
+            "완벽하지 않아도 괜찮아요. 틈틈이 쉬어가는 당신이 가장 멋집니다."
+        ];
+
+        // 애플리케이션 통합 상태
+        let teumfitData = {
+            settings: {
+                workStart: '09:00',
+                workEnd: '18:00',
+                lunchStart: '12:00',
+                lunchEnd: '13:30',
+                waterGoal: 1600,
+                standInterval: 60,
+                eyeNotif: true,
+                soundType: 'chime',
+                soundVolume: 70,
+                restDays: [0, 6],
+                darkMode: false
+            },
+            garden: {
+                totalPoints: 0,
+                streakDays: 1,
+                lastActiveDate: getTodayDateString()
+            },
+            days: {} // 'YYYY-MM-DD': { records, waterMl, standCount, lastStandTime, eyeCount, morningMood, eveningMood, stressLevel }
+        };
+
+        // 런타임 타이머 & 상태 변수
+        let lastNotifiedKey = null;
+        let snoozeTargetTimestamp = null;
+        let isDND = false;
+        let closingReportShownToday = false;
+
+        // 집중 타이머 상태
+        let focusPresetMinutes = 25;
+        let breakPresetMinutes = 5;
+        let focusSecondsLeft = 25 * 60;
+        let focusInterval = null;
+        let isFocusBreak = false;
+
+        // 걷기 & 눈 & 스트레칭 타이머
+        let walkInterval = null;
+        let eyeInterval = null;
+        let stretchTimerInterval = null;
+        let breathInterval = null;
+        let selectedStretchDay = (new Date().getDay() >= 1 && new Date().getDay() <= 5) ? new Date().getDay() : 1;
+
+        function getTodayDateString() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        function createEmptyDayData() {
+            const records = {};
+            SCHEDULE_DATA.forEach(item => {
+                if (item.type === 'work') {
+                    records[item.id] = { water: false, stretch: false };
+                }
+            });
+            return {
+                records,
+                waterMl: 0,
+                standCount: 0,
+                lastStandTime: null,
+                eyeCount: 0,
+                morningMood: '',
+                eveningMood: '',
+                stressLevel: 2
+            };
+        }
+
+        function getTodayData() {
+            const today = getTodayDateString();
+            if (!teumfitData.days[today]) {
+                teumfitData.days[today] = createEmptyDayData();
+            }
+            return teumfitData.days[today];
+        }
+
+        /**
+         * 기존 office_wellness_tracker_v2 데이터 호환 및 로드
+         */
+        function loadAllData() {
+            try {
+                const savedTeumfit = localStorage.getItem(TEUMFIT_STORAGE_KEY);
+                if (savedTeumfit) {
+                    const parsed = JSON.parse(savedTeumfit);
+                    teumfitData = {
+                        ...teumfitData,
+                        ...parsed,
+                        settings: { ...teumfitData.settings, ...(parsed.settings || {}) },
+                        garden: { ...teumfitData.garden, ...(parsed.garden || {}) },
+                        days: parsed.days || {}
+                    };
+                }
+
+                // 기존 v2 로컬스토리지 데이터가 존재할 경우 오늘 날짜로 병합/마이그레이션
+                const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+                if (legacyRaw) {
+                    const legacy = JSON.parse(legacyRaw);
+                    const today = getTodayDateString();
+                    if (legacy.date === today && legacy.records) {
+                        const dayObj = getTodayData();
+                        dayObj.records = { ...dayObj.records, ...legacy.records };
+                        // 체크된 물 잔 수만큼 최소 수분량 동기화
+                        const checkedCups = Object.values(dayObj.records).filter(r => r.water).length;
+                        if (dayObj.waterMl < checkedCups * 200) {
+                            dayObj.waterMl = checkedCups * 200;
+                        }
+                    }
+                }
+
+                // 연속 달성일(Streak) 계산
+                updateStreakCalculation();
+                saveAllData();
+            } catch (e) {
+                console.error('데이터 로드 오류:', e);
+            }
+        }
+
+        function saveAllData() {
+            try {
+                localStorage.setItem(TEUMFIT_STORAGE_KEY, JSON.stringify(teumfitData));
+                // 기존 v2 키와도 실시간 동기화 유지
+                const today = getTodayDateString();
+                const dayObj = getTodayData();
+                localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify({
+                    date: today,
+                    records: dayObj.records
+                }));
+            } catch (e) {
+                console.error('데이터 저장 오류:', e);
+            }
+        }
+
+        function updateStreakCalculation() {
+            const dates = Object.keys(teumfitData.days).sort();
+            if (dates.length === 0) return;
+            let streak = 1;
+            const today = new Date(getTodayDateString());
+            for (let i = 1; i <= 60; i++) {
+                const prev = new Date(today);
+                prev.setDate(today.getDate() - i);
+                const prevStr = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}-${String(prev.getDate()).padStart(2, '0')}`;
+                const d = teumfitData.days[prevStr];
+                if (d && (d.waterMl > 0 || d.standCount > 0 || Object.values(d.records || {}).some(r => r.water || r.stretch))) {
+                    streak++;
+                } else {
+                    break;
+                }
+            }
+            teumfitData.garden.streakDays = streak;
+        }
+
+        /**
+         * 토스트 알림 (alert 대체)
+         */
+        function showToast(message, theme = 'default') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                default: 'bg-slate-900/95 text-white border-slate-700',
+                water: 'bg-gradient-to-r from-aqua-600 to-blue-600 text-white border-aqua-400',
+                stretch: 'bg-gradient-to-r from-coral-500 to-peach-500 text-white border-coral-300',
+                complete: 'bg-gradient-to-r from-indigo-600 via-purple-600 to-coral-500 text-white border-white/30'
+            };
+            toast.className = `${styles[theme] || styles.default} backdrop-blur-md px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-bold flex items-center justify-center text-center gap-2 transform transition-all duration-300 translate-y-[-12px] opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-[-12px]', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-12px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        /**
+         * Web Audio API 커스텀 알림음 재생
+         */
+        function playChimeSound() {
+            if (isDND) return;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+                const now = ctx.currentTime;
+                const vol = Math.max(0.01, (teumfitData.settings.soundVolume / 100) * 0.25);
+                const type = teumfitData.settings.soundType;
+
+                if (type === 'water') {
+                    // 물방울 효과음
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(420, now);
+                    osc.frequency.exponentialRampToValueAtTime(980, now + 0.18);
+                    gain.gain.setValueAtTime(vol, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.28);
+                } else if (type === 'bell') {
+                    // 부드러운 벨
+                    [659.25, 880].forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.18);
+                        gain.gain.setValueAtTime(vol, now + idx * 0.18);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.18 + 0.8);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + idx * 0.18);
+                        osc.stop(now + idx * 0.18 + 0.85);
+                    });
+                } else {
+                    // 기본 3화음 차임벨
+                    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+                        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+                        gain.gain.exponentialRampToValueAtTime(vol, now + idx * 0.14 + 0.04);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.65);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + idx * 0.14);
+                        osc.stop(now + idx * 0.14 + 0.7);
+                    });
+                }
+            } catch (e) {
+                console.warn('오디오 재생 제한:', e);
+            }
+        }
+
+        /**
+         * 정원 포인트 추가
+         */
+        function addGardenPoint(pts = 10) {
+            teumfitData.garden.totalPoints += pts;
+            updateGardenUI();
+        }
+
+        /**
+         * ① 수분 섭취량 추가 (100/200/300/500ml)
+         */
+        function addWaterIntake(ml) {
+            const dayObj = getTodayData();
+            dayObj.waterMl += ml;
+            addGardenPoint(5);
+
+            // 현재 시간대와 가장 가까운 미체크 물 타임 자동 체크 연동
+            const currentHour = new Date().getHours();
+            const targetSlot = SCHEDULE_DATA.find(s => s.type === 'work' && s.hour >= currentHour && !dayObj.records[s.id]?.water)
+                || SCHEDULE_DATA.find(s => s.type === 'work' && !dayObj.records[s.id]?.water);
+            if (targetSlot && dayObj.waterMl >= (Object.values(dayObj.records).filter(r => r.water).length + 1) * 200) {
+                dayObj.records[targetSlot.id].water = true;
+            }
+
+            saveAllData();
+            updateAllUI();
+            showToast(`💧 시원한 물 ${ml}ml 충전! (오늘 총 ${dayObj.waterMl}ml)`, 'water');
+        }
+
+        /**
+         * ② 자리에서 일어나기 기록 & 걷기 타이머
+         */
+        function recordStandUp() {
+            const dayObj = getTodayData();
+            dayObj.standCount += 1;
+            dayObj.lastStandTime = Date.now();
+            addGardenPoint(8);
+            saveAllData();
+            updateAllUI();
+            showToast(`🚶 자리에서 일어나기 완료! 오늘 총 ${dayObj.standCount}회 움직였어요.`, 'complete');
+        }
+
+        function toggleWalkTimer() {
+            const btn = document.getElementById('walk-timer-btn');
+            if (walkInterval) {
+                clearInterval(walkInterval);
+                walkInterval = null;
+                btn.textContent = '⏱️ 2분 걷기';
+                return;
+            }
+            let sec = 120;
+            recordStandUp();
+            walkInterval = setInterval(() => {
+                sec--;
+                const m = String(Math.floor(sec / 60)).padStart(2, '0');
+                const s = String(sec % 60).padStart(2, '0');
+                btn.textContent = `🚶 ${m}:${s}`;
+                if (sec <= 0) {
+                    clearInterval(walkInterval);
+                    walkInterval = null;
+                    btn.textContent = '⏱️ 2분 걷기';
+                    playChimeSound();
+                    showToast('🎉 2분 가볍게 걷기 완료! 혈액순환이 한결 좋아졌어요.', 'complete');
+                }
+            }, 1000);
+        }
+
+        /**
+         * 타임라인 개별 체크 토글 (기존 8타임 로직 유지)
+         */
+        function toggleCheck(timeId, category) {
+            const dayObj = getTodayData();
+            if (!dayObj.records[timeId]) return;
+
+            const newState = !dayObj.records[timeId][category];
+            dayObj.records[timeId][category] = newState;
+
+            if (newState) {
+                addGardenPoint(10);
+                if (category === 'water') {
+                    dayObj.waterMl += 200;
+                } else if (category === 'stretch') {
+                    dayObj.standCount += 1;
+                    dayObj.lastStandTime = Date.now();
+                }
+            } else {
+                if (category === 'water') {
+                    dayObj.waterMl = Math.max(0, dayObj.waterMl - 200);
+                }
+            }
+
+            saveAllData();
+            updateAllUI(timeId, category);
+
+            const rec = dayObj.records[timeId];
+            if (rec.water && rec.stretch) {
+                showToast(`✨ ${timeId} 타임 완료! 물 한잔과 목 스트레칭 모두 멋지게 해냈어요!`, 'complete');
+            } else if (newState && category === 'water') {
+                showToast(`💧 ${timeId} 물 한잔 마시기 (+200ml) 완료!`, 'water');
+            } else if (newState && category === 'stretch') {
+                showToast(`🧘 ${timeId} 일어나서 목돌리고 간단한 스트레칭 완료!`, 'stretch');
+            }
+        }
+
+        /**
+         * ③ 요일별 스트레칭 가이드 렌더링 및 타이머
+         */
+        function selectStretchDay(dayNum) {
+            selectedStretchDay = dayNum;
+            renderStretchGuide();
+        }
+
+        function renderStretchGuide() {
+            const data = STRETCH_BY_DAY[selectedStretchDay] || STRETCH_BY_DAY[1];
+            document.querySelectorAll('.day-pill').forEach(btn => {
+                const d = Number(btn.dataset.day);
+                if (d === selectedStretchDay) {
+                    btn.className = 'day-pill px-2.5 py-1 rounded-lg text-xs font-extrabold bg-coral-500 text-white shadow-2xs';
+                } else {
+                    btn.className = 'day-pill px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:bg-white/60';
+                }
+            });
+
+            const container = document.getElementById('stretch-guide-card');
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row items-center gap-4">
+                    <div class="w-28 h-24 rounded-2xl bg-white/90 dark:bg-slate-900/90 flex items-center justify-center shrink-0 border border-coral-200/60 dark:border-coral-800/40 shadow-2xs">
+                        ${data.svg}
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-coral-500 text-white">${data.dayName} · ${data.part}</span>
+                            <h3 class="text-sm sm:text-base font-extrabold text-slate-800 dark:text-white">${data.title}</h3>
+                        </div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line leading-relaxed">${data.steps}</p>
+                        <div class="flex flex-wrap items-center gap-2 mt-3">
+                            <button onclick="startStretchCountdown(30)" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-coral-500 text-white hover:bg-coral-600 transition">⏱️ 30초 타이머</button>
+                            <button onclick="startStretchCountdown(60)" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-peach-500 text-white hover:bg-orange-600 transition">⏱️ 1분 타이머</button>
+                            <span id="stretch-countdown-label" class="text-xs font-extrabold text-coral-600 dark:text-coral-300 ml-1"></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function startStretchCountdown(seconds) {
+            if (stretchTimerInterval) clearInterval(stretchTimerInterval);
+            let left = seconds;
+            const label = document.getElementById('stretch-countdown-label');
+            label.textContent = `🔥 스트레칭 중: ${left}초 남음`;
+            stretchTimerInterval = setInterval(() => {
+                left--;
+                if (left > 0) {
+                    label.textContent = `🔥 스트레칭 중: ${left}초 남음`;
+                } else {
+                    clearInterval(stretchTimerInterval);
+                    stretchTimerInterval = null;
+                    label.textContent = '✅ 스트레칭 완료!';
+                    addGardenPoint(10);
+                    saveAllData();
+                    updateGardenUI();
+                    playChimeSound();
+                    showToast('🧘 맞춤 스트레칭 완료! 뻐근했던 근육이 시원하게 풀렸어요.', 'stretch');
+                }
+            }, 1000);
+        }
+
+        /**
+         * ④ 20-20-20 눈 휴식 모달 & 타이머
+         */
+        function openEyeModal() {
+            const modal = document.getElementById('eye-rest-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            let sec = 20;
+            const display = document.getElementById('eye-timer-display');
+            display.textContent = sec;
+            if (eyeInterval) clearInterval(eyeInterval);
+            eyeInterval = setInterval(() => {
+                sec--;
+                display.textContent = Math.max(0, sec);
+                if (sec <= 0) {
+                    clearInterval(eyeInterval);
+                    eyeInterval = null;
+                    completeEyeRest();
+                }
+            }, 1000);
+        }
+
+        function closeEyeModal(completed = false) {
+            if (eyeInterval) clearInterval(eyeInterval);
+            eyeInterval = null;
+            const modal = document.getElementById('eye-rest-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function completeEyeRest() {
+            closeEyeModal(true);
+            const dayObj = getTodayData();
+            dayObj.eyeCount += 1;
+            addGardenPoint(8);
+            playChimeSound();
+            saveAllData();
+            updateAllUI();
+            showToast(`👁️ 20-20-20 눈 휴식 완료! 오늘 총 ${dayObj.eyeCount}회 눈의 피로를 풀었어요.`, 'complete');
+        }
+
+        function toggleEyeNotifSetting() {
+            teumfitData.settings.eyeNotif = document.getElementById('eye-notif-toggle').checked;
+            saveAllData();
+            showToast(teumfitData.settings.eyeNotif ? '👁️ 20분 눈 휴식 알림이 켜졌습니다.' : '눈 휴식 알림이 꺼졌습니다.');
+        }
+
+        /**
+         * ⑤ 마음 리셋 (1분 심호흡 & 스트레스/기분 기록)
+         */
+        function toggleBreathingExercise() {
+            const btn = document.getElementById('breath-start-btn');
+            const circle = document.getElementById('breath-circle');
+            const status = document.getElementById('breath-status-text');
+            const msg = document.getElementById('mind-comfort-msg');
+
+            if (breathInterval) {
+                clearInterval(breathInterval);
+                breathInterval = null;
+                btn.textContent = '▶ 1분 심호흡 시작';
+                status.textContent = '준비됨';
+                circle.className = 'breath-circle w-12 h-12 rounded-full bg-gradient-to-br from-aqua-400 to-indigo-500 flex items-center justify-center text-white text-xs font-extrabold shadow-lg';
+                circle.textContent = '호흡';
+                return;
+            }
+
+            msg.textContent = `"${COMFORT_MESSAGES[Math.floor(Math.random() * COMFORT_MESSAGES.length)]}"`;
+            btn.textContent = '⏹ 중단하기';
+            let elapsed = 0;
+
+            const runPhase = () => {
+                const cycle = elapsed % 12; // 4초 들이마시기, 4초 멈춤, 4초 내쉬기
+                if (cycle < 4) {
+                    status.textContent = '코로 깊게 들이마시기 (4초)';
+                    circle.className = 'breath-circle breath-inhale w-12 h-12 rounded-full bg-aqua-500 flex items-center justify-center text-white text-[10px] font-extrabold shadow-lg';
+                    circle.textContent = '들이마심';
+                } else if (cycle < 8) {
+                    status.textContent = '잠시 숨 멈추기 (4초)';
+                    circle.className = 'breath-circle breath-hold w-12 h-12 rounded-full bg-indigo-500 flex items-center justify-center text-white text-[10px] font-extrabold shadow-lg';
+                    circle.textContent = '멈춤';
+                } else {
+                    status.textContent = '입으로 천천히 내쉬기 (4초)';
+                    circle.className = 'breath-circle breath-exhale w-12 h-12 rounded-full bg-coral-400 flex items-center justify-center text-white text-[10px] font-extrabold shadow-lg';
+                    circle.textContent = '내쉬기';
+                }
+            };
+
+            runPhase();
+            breathInterval = setInterval(() => {
+                elapsed++;
+                if (elapsed >= 60) {
+                    clearInterval(breathInterval);
+                    breathInterval = null;
+                    btn.textContent = '▶ 1분 심호흡 시작';
+                    status.textContent = '✨ 1분 마음 리셋 완료';
+                    circle.className = 'breath-circle w-12 h-12 rounded-full bg-emerald-500 flex items-center justify-center text-white text-xs font-extrabold shadow-lg';
+                    circle.textContent = '완료';
+                    addGardenPoint(10);
+                    saveAllData();
+                    updateGardenUI();
+                    playChimeSound();
+                    showToast('🌿 1분 심호흡 완료! 마음이 한결 차분해졌습니다.', 'complete');
+                    return;
+                }
+                runPhase();
+            }, 1000);
+        }
+
+        function setStressLevel(lvl) {
+            const dayObj = getTodayData();
+            dayObj.stressLevel = lvl;
+            saveAllData();
+            updateMoodAndStressUI();
+            if (lvl >= 4) {
+                showToast('🌿 긴장이 높으시네요! 물 한잔 마시고 1분 심호흡을 해보세요.', 'stretch');
+            } else {
+                showToast(`스트레스 지수(${lvl}단계)가 기록되었습니다.`);
+            }
+        }
+
+        function setMood(period, emoji) {
+            const dayObj = getTodayData();
+            if (period === 'morning') dayObj.morningMood = emoji;
+            if (period === 'evening') dayObj.eveningMood = emoji;
+            saveAllData();
+            updateMoodAndStressUI();
+            showToast(`${period === 'morning' ? '출근' : '퇴근'} 기분(${emoji})이 기록되었습니다!`);
+        }
+
+        function updateMoodAndStressUI() {
+            const dayObj = getTodayData();
+            document.querySelectorAll('.mood-btn-morning').forEach(btn => {
+                btn.classList.toggle('opacity-100', btn.dataset.mood === dayObj.morningMood);
+                btn.classList.toggle('scale-125', btn.dataset.mood === dayObj.morningMood);
+                btn.classList.toggle('opacity-50', btn.dataset.mood !== dayObj.morningMood);
+            });
+            document.querySelectorAll('.stress-btn').forEach(btn => {
+                const l = Number(btn.dataset.level);
+                if (l === dayObj.stressLevel) {
+                    btn.className = 'stress-btn px-2.5 py-1 rounded-lg text-xs font-extrabold bg-indigo-600 text-white';
+                } else {
+                    btn.className = 'stress-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+                }
+            });
+        }
+
+        /**
+         * ⑥ 업무 집중 타이머 (25/5, 50/10, 60분 루틴)
+         */
+        function setFocusPreset(focusMin, breakMin) {
+            if (focusInterval) {
+                clearInterval(focusInterval);
+                focusInterval = null;
+                document.getElementById('focus-start-btn').textContent = '▶ 집중 시작';
+            }
+            focusPresetMinutes = focusMin;
+            breakPresetMinutes = breakMin;
+            isFocusBreak = false;
+            focusSecondsLeft = focusMin * 60;
+            updateFocusTimerDisplay();
+
+            document.querySelectorAll('.focus-preset-btn').forEach(btn => {
+                if (Number(btn.dataset.focus) === focusMin) {
+                    btn.className = 'focus-preset-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white';
+                } else {
+                    btn.className = 'focus-preset-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+                }
+            });
+        }
+
+        function updateFocusTimerDisplay() {
+            const m = String(Math.floor(focusSecondsLeft / 60)).padStart(2, '0');
+            const s = String(focusSecondsLeft % 60).padStart(2, '0');
+            document.getElementById('focus-timer-display').textContent = `${m}:${s}`;
+            document.getElementById('focus-mode-badge').textContent = isFocusBreak
+                ? `☕ 휴식 모드 (${breakPresetMinutes}분 동안 물 마시고 스트레칭!)`
+                : `🔥 ${focusPresetMinutes}분 집중 모드 (종료 시 건강 알림 자동 연동)`;
+        }
+
+        function toggleFocusTimer() {
+            const btn = document.getElementById('focus-start-btn');
+            if (focusInterval) {
+                clearInterval(focusInterval);
+                focusInterval = null;
+                btn.textContent = '▶ 계속하기';
+                return;
+            }
+            btn.textContent = '⏸ 일시정지';
+            focusInterval = setInterval(() => {
+                focusSecondsLeft--;
+                updateFocusTimerDisplay();
+                if (focusSecondsLeft <= 0) {
+                    playChimeSound();
+                    if (!isFocusBreak) {
+                        isFocusBreak = true;
+                        focusSecondsLeft = breakPresetMinutes * 60;
+                        addGardenPoint(15);
+                        saveAllData();
+                        updateGardenUI();
+                        triggerWellnessNotification('집중 완료 휴식', false);
+                    } else {
+                        isFocusBreak = false;
+                        focusSecondsLeft = focusPresetMinutes * 60;
+                        clearInterval(focusInterval);
+                        focusInterval = null;
+                        btn.textContent = '▶ 집중 시작';
+                        showToast('⏰ 휴식 종료! 다시 상쾌하게 집중을 시작해볼까요?', 'complete');
+                    }
+                    updateFocusTimerDisplay();
+                }
+            }, 1000);
+        }
+
+        function resetFocusTimer() {
+            if (focusInterval) clearInterval(focusInterval);
+            focusInterval = null;
+            isFocusBreak = false;
+            focusSecondsLeft = focusPresetMinutes * 60;
+            document.getElementById('focus-start-btn').textContent = '▶ 집중 시작';
+            updateFocusTimerDisplay();
+        }
+
+        /**
+         * ① 나만의 건강 정원 UI 업데이트 (씨앗 -> 새싹 -> 성장 -> 꽃 피우기)
+         */
+        function updateGardenUI() {
+            const pts = teumfitData.garden.totalPoints;
+            const streak = teumfitData.garden.streakDays;
+            document.getElementById('garden-total-points').textContent = pts;
+            document.getElementById('streak-days-text').textContent = streak;
+
+            const svgEl = document.getElementById('garden-plant-svg');
+            const badgeEl = document.getElementById('garden-stage-badge');
+            const titleEl = document.getElementById('garden-title');
+            const descEl = document.getElementById('garden-desc');
+            const barEl = document.getElementById('garden-progress-bar');
+
+            // 화분 공통 베이스
+            const potSvg = `<polygon points="35,88 85,88 78,120 42,120" fill="#ea580c"/><rect x="31" y="82" width="58" height="8" rx="4" fill="#f97316"/>`;
+
+            if (pts < 60) {
+                badgeEl.textContent = '1단계 · 건강 씨앗';
+                titleEl.textContent = '포근한 흙 속에서 건강 씨앗이 자라고 있어요';
+                descEl.textContent = '물 한잔과 스트레칭으로 첫 새싹을 틔워보세요! (60pt 달성 시 새싹 단계)';
+                barEl.style.width = `${Math.max(10, (pts / 60) * 25)}%`;
+                svgEl.innerHTML = `${potSvg}<ellipse cx="60" cy="79" rx="10" ry="6" fill="#78350f"/><circle cx="60" cy="76" r="5" fill="#fde047"/>`;
+            } else if (pts < 200) {
+                badgeEl.textContent = '2단계 · 파릇한 새싹';
+                titleEl.textContent = '기특한 새싹이 고개를 내밀었어요!';
+                descEl.textContent = '꾸준한 수분 충전과 기립 습관이 새싹에 햇살을 선물하고 있어요.';
+                barEl.style.width = `${25 + ((pts - 60) / 140) * 25}%`;
+                svgEl.innerHTML = `${potSvg}<path d="M60,82 L60,56" stroke="#10b981" stroke-width="5" stroke-linecap="round"/><path d="M60,64 Q42,50 40,64 Q52,72 60,64" fill="#34d399"/><path d="M60,58 Q78,44 80,58 Q68,66 60,58" fill="#10b981"/>`;
+            } else if (pts < 600) {
+                badgeEl.textContent = '3단계 · 무럭무럭 성장';
+                titleEl.textContent = '줄기가 튼튼해지고 잎사귀가 풍성해졌어요!';
+                descEl.textContent = '직장인 건강 습관이 완벽히 자리 잡았습니다. 곧 아름다운 꽃봉오리가 열려요!';
+                barEl.style.width = `${50 + ((pts - 200) / 400) * 25}%`;
+                svgEl.innerHTML = `${potSvg}<path d="M60,82 L60,36" stroke="#059669" stroke-width="6" stroke-linecap="round"/><path d="M60,68 Q36,52 34,68 Q48,78 60,68" fill="#10b981"/><path d="M60,60 Q84,44 86,60 Q72,70 60,60" fill="#34d399"/><path d="M60,46 Q38,30 36,46 Q50,56 60,46" fill="#059669"/><circle cx="60" cy="32" r="8" fill="#fb7185"/>`;
+            } else {
+                badgeEl.textContent = '4단계 · 활짝 꽃 피우기 🌸';
+                titleEl.textContent = '당신의 꾸준함이 찬란한 꽃을 피웠어요!';
+                descEl.textContent = '최고 단계 달성! 바쁜 일상 속에서도 자신을 아낀 멋진 성취입니다.';
+                barEl.style.width = `100%`;
+                svgEl.innerHTML = `${potSvg}<path d="M60,82 L60,36" stroke="#059669" stroke-width="6" stroke-linecap="round"/><path d="M60,66 Q35,50 33,66 Q47,76 60,66" fill="#10b981"/><path d="M60,58 Q85,42 87,58 Q73,68 60,58" fill="#34d399"/><circle cx="60" cy="28" r="16" fill="#f43f5e"/><circle cx="48" cy="22" r="9" fill="#fb7185"/><circle cx="72" cy="22" r="9" fill="#fb7185"/><circle cx="48" cy="34" r="9" fill="#fb7185"/><circle cx="72" cy="34" r="9" fill="#fb7185"/><circle cx="60" cy="28" r="7" fill="#fde047"/>`;
+            }
+        }
+
+        /**
+         * ⑧ 리포트 차트 렌더링 (일간 / 주간 / 월간)
+         */
+        let currentReportPeriod = 'daily';
+        function switchReportPeriod(period) {
+            currentReportPeriod = period;
+            document.querySelectorAll('.report-period-btn').forEach(btn => {
+                if (btn.dataset.period === period) {
+                    btn.className = 'report-period-btn px-3 py-1 rounded-lg text-xs font-extrabold bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-2xs';
+                } else {
+                    btn.className = 'report-period-btn px-3 py-1 rounded-lg text-xs font-extrabold text-slate-500 dark:text-slate-400';
+                }
+            });
+            renderReportChart();
+        }
+
+        function calcDayCompletionRate(dayObj) {
+            if (!dayObj || !dayObj.records) return 0;
+            let done = 0;
+            Object.values(dayObj.records).forEach(r => {
+                if (r.water) done++;
+                if (r.stretch) done++;
+            });
+            return Math.min(100, Math.round((done / 16) * 100));
+        }
+
+        function renderReportChart() {
+            const container = document.getElementById('report-chart-container');
+            const titleEl = document.getElementById('chart-title');
+            const avgEl = document.getElementById('chart-avg-badge');
+            container.innerHTML = '';
+
+            let bars = [];
+            if (currentReportPeriod === 'daily') {
+                titleEl.textContent = '오늘 시간대별 루틴 완료 현황 (물 + 스트레칭)';
+                const dayObj = getTodayData();
+                SCHEDULE_DATA.filter(s => s.type === 'work').forEach(slot => {
+                    const rec = dayObj.records[slot.id] || { water: false, stretch: false };
+                    const pct = (rec.water ? 50 : 0) + (rec.stretch ? 50 : 0);
+                    bars.push({ label: slot.label.slice(0, 2) + '시', pct });
+                });
+            } else {
+                const daysCount = currentReportPeriod === 'weekly' ? 7 : 14;
+                titleEl.textContent = currentReportPeriod === 'weekly' ? '최근 7일 실천율 추이' : '최근 14일 실천율 추이';
+                const today = new Date();
+                for (let i = daysCount - 1; i >= 0; i--) {
+                    const d = new Date(today);
+                    d.setDate(today.getDate() - i);
+                    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                    const pct = calcDayCompletionRate(teumfitData.days[key]);
+                    bars.push({ label: `${d.getMonth() + 1}/${d.getDate()}`, pct });
+                }
+            }
+
+            const avg = Math.round(bars.reduce((acc, b) => acc + b.pct, 0) / (bars.length || 1));
+            avgEl.textContent = `평균 실천율 ${avg}%`;
+
+            bars.forEach(b => {
+                const barWrapper = document.createElement('div');
+                barWrapper.className = 'flex-1 flex flex-col items-center h-full justify-end gap-1';
+                barWrapper.innerHTML = `
+                    <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400">${b.pct > 0 ? b.pct + '%' : ''}</span>
+                    <div class="w-full max-w-[28px] bg-slate-200/70 dark:bg-slate-700/70 rounded-t-lg h-28 flex items-end overflow-hidden">
+                        <div class="w-full bg-gradient-to-t from-aqua-500 to-indigo-500 rounded-t-lg transition-all duration-500" style="height: ${Math.max(4, b.pct)}%"></div>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400">${b.label}</span>
+                `;
+                container.appendChild(barWrapper);
+            });
+        }
+
+        function inspectHistoryDate(dateStr) {
+            const summaryEl = document.getElementById('history-date-summary');
+            const d = teumfitData.days[dateStr];
+            if (!d) {
+                summaryEl.textContent = `${dateStr}: 저장된 건강 기록이 없습니다.`;
+                return;
+            }
+            const rate = calcDayCompletionRate(d);
+            summaryEl.innerHTML = `<strong>${dateStr}</strong> · 실천율 <span class="text-indigo-600 dark:text-indigo-400 font-extrabold">${rate}%</span> | 수분 <strong>${d.waterMl}ml</strong> | 기립 <strong>${d.standCount}회</strong> | 눈 휴식 <strong>${d.eyeCount}회</strong>`;
+        }
+
+        /**
+         * ② 바탕화면 미니 위젯 (드래그 이동 & Document Picture-in-Picture 지원)
+         */
+        function toggleMiniWidget() {
+            const widget = document.getElementById('mini-widget');
+            widget.classList.toggle('hidden');
+            updateMiniWidgetUI();
+        }
+
+        function quickActionFromMini(type) {
+            if (type === 'water') addWaterIntake(200);
+            if (type === 'stand') recordStandUp();
+            if (type === 'stretch') {
+                const currentHour = new Date().getHours();
+                const dayObj = getTodayData();
+                const target = SCHEDULE_DATA.find(s => s.type === 'work' && s.hour >= currentHour && !dayObj.records[s.id]?.stretch)
+                    || SCHEDULE_DATA.find(s => s.type === 'work' && !dayObj.records[s.id]?.stretch);
+                if (target) toggleCheck(target.id, 'stretch');
+            }
+            if (type === 'eye') openEyeModal();
+            updateMiniWidgetUI();
+        }
+
+        function updateMiniWidgetUI() {
+            const dayObj = getTodayData();
+            const currentHour = new Date().getHours();
+            const activeSlot = SCHEDULE_DATA.find(s => s.type === 'work' && s.hour === currentHour)
+                || SCHEDULE_DATA.find(s => s.type === 'work' && s.hour > currentHour)
+                || SCHEDULE_DATA[0];
+
+            const rec = dayObj.records[activeSlot.id] || { water: false, stretch: false };
+            const stoodRecently = dayObj.lastStandTime && (Date.now() - dayObj.lastStandTime) < (teumfitData.settings.standInterval * 60 * 1000);
+            const eyeDone = dayObj.eyeCount > 0;
+
+            const setBadge = (id, done) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = done ? '완료' : '미실천';
+                el.className = done
+                    ? 'px-2 py-0.5 rounded-full text-[10px] bg-emerald-500 text-white font-extrabold'
+                    : 'px-2 py-0.5 rounded-full text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300';
+            };
+
+            setBadge('mini-status-water', rec.water);
+            setBadge('mini-status-stand', stoodRecently);
+            setBadge('mini-status-stretch', rec.stretch);
+            setBadge('mini-status-eye', eyeDone);
+
+            const score = (rec.water ? 25 : 0) + (stoodRecently ? 25 : 0) + (rec.stretch ? 25 : 0) + (eyeDone ? 25 : 0);
+            document.getElementById('mini-hour-rate').textContent = `${score}%`;
+            document.getElementById('mini-hour-bar').style.width = `${score}%`;
+        }
+
+        // 미니 위젯 드래그 초기화
+        function initDraggableMiniWidget() {
+            const widget = document.getElementById('mini-widget');
+            const header = document.getElementById('mini-widget-header');
+            let isDragging = false, offsetX = 0, offsetY = 0;
+
+            header.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                const rect = widget.getBoundingClientRect();
+                offsetX = e.clientX - rect.left;
+                offsetY = e.clientY - rect.top;
+                widget.style.bottom = 'auto';
+                widget.style.right = 'auto';
+                widget.style.left = rect.left + 'px';
+                widget.style.top = rect.top + 'px';
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                widget.style.left = Math.max(0, Math.min(window.innerWidth - widget.offsetWidth, e.clientX - offsetX)) + 'px';
+                widget.style.top = Math.max(0, Math.min(window.innerHeight - widget.offsetHeight, e.clientY - offsetY)) + 'px';
+            });
+            window.addEventListener('mouseup', () => { isDragging = false; });
+
+            document.getElementById('close-mini-widget-btn').addEventListener('click', () => {
+                widget.classList.add('hidden');
+            });
+
+            // Document Picture-in-Picture API 지원 시 별도 창 팝아웃
+            document.getElementById('pip-popout-btn').addEventListener('click', async () => {
+                if ('documentPictureInPicture' in window) {
+                    try {
+                        const pipWindow = await window.documentPictureInPicture.requestWindow({ width: 300, height: 290 });
+                        pipWindow.document.body.innerHTML = `
+                            <div style="font-family:sans-serif;padding:16px;background:#0f172a;color:#fff;height:100%;box-sizing:border-box;">
+                                <h3 style="margin:0 0 8px;color:#22d3ee;">틈핏 TeumFit Mini</h3>
+                                <p style="font-size:12px;color:#94a3b8;margin:0 0 12px;">일하는 틈틈이, 건강하게.</p>
+                                <button onclick="window.opener.quickActionFromMini('water')" style="width:100%;padding:8px;margin-bottom:6px;border-radius:8px;border:none;background:#06b6d4;color:#fff;font-weight:bold;cursor:pointer;">💧 물 한잔 (+200ml)</button>
+                                <button onclick="window.opener.quickActionFromMini('stand')" style="width:100%;padding:8px;margin-bottom:6px;border-radius:8px;border:none;background:#f59e0b;color:#fff;font-weight:bold;cursor:pointer;">🚶 자리에서 일어나기</button>
+                                <button onclick="window.opener.quickActionFromMini('stretch')" style="width:100%;padding:8px;border-radius:8px;border:none;background:#f43f5e;color:#fff;font-weight:bold;cursor:pointer;">🧘 목돌리고 스트레칭</button>
+                            </div>
+                        `;
+                    } catch (err) {
+                        showToast('브라우저 팝업 차단 여부를 확인해주세요.');
+                    }
+                } else {
+                    showToast('현재 브라우저는 플로팅 미니 위젯 모드를 지원합니다!');
+                }
+            });
+        }
+
+        /**
+         * ③ 건강 퇴근일지 (일일 결산 리포트 모달)
+         */
+        function openClosingReport() {
+            const dayObj = getTodayData();
+            const waterCups = Object.values(dayObj.records).filter(r => r.water).length;
+            const stretchCount = Object.values(dayObj.records).filter(r => r.stretch).length;
+            const rate = calcDayCompletionRate(dayObj);
+
+            const content = document.getElementById('closing-report-content');
+            content.innerHTML = `
+                <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-700 pb-2">
+                    <span class="text-xs text-slate-500">날짜</span>
+                    <span class="font-bold">${getTodayDateString()}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-600 dark:text-slate-300">💧 총 수분 섭취량</span>
+                    <span class="font-extrabold text-aqua-600 dark:text-aqua-400">${dayObj.waterMl} ml (${waterCups}타임 완료)</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-600 dark:text-slate-300">🚶 자리에서 일어나기</span>
+                    <span class="font-extrabold text-amber-600 dark:text-amber-400">${dayObj.standCount} 회</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-600 dark:text-slate-300">🧘 목돌리고 스트레칭</span>
+                    <span class="font-extrabold text-coral-600 dark:text-coral-400">${stretchCount} / 8 회</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-600 dark:text-slate-300">👁️ 20-20-20 눈 휴식</span>
+                    <span class="font-extrabold text-emerald-600 dark:text-emerald-400">${dayObj.eyeCount} 회</span>
+                </div>
+                <div class="flex justify-between items-center border-t border-slate-200 dark:border-slate-700 pt-2">
+                    <span class="text-slate-600 dark:text-slate-300">🌱 건강 정원 누적 포인트</span>
+                    <span class="font-extrabold text-indigo-600 dark:text-indigo-400">${teumfitData.garden.totalPoints} pt (${teumfitData.garden.streakDays}일 연속)</span>
+                </div>
+                <div class="mt-2 p-3 rounded-xl bg-white dark:bg-slate-900 text-xs text-center font-bold text-slate-700 dark:text-slate-200">
+                    ${rate >= 75 ? '🏆 완벽에 가까운 웰니스 루틴! 내일도 상쾌하게 만나요.' : '👏 바쁜 업무 속에서도 나를 위한 작은 쉼표를 잘 챙기셨어요!'}
+                </div>
+            `;
+
+            const modal = document.getElementById('report-card-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeReportModal() {
+            const modal = document.getElementById('report-card-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyClosingReportText() {
+            const dayObj = getTodayData();
+            const text = `[틈핏 TeumFit 건강 퇴근일지 - ${getTodayDateString()}]\n💧 수분 섭취: ${dayObj.waterMl}ml\n🚶 자리에서 일어나기: ${dayObj.standCount}회\n🧘 스트레칭: ${Object.values(dayObj.records).filter(r => r.stretch).length}/8회\n👁️ 눈 휴식: ${dayObj.eyeCount}회\n🌱 정원 포인트: ${teumfitData.garden.totalPoints}pt`;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('📋 오늘의 건강 퇴근일지가 클립보드에 복사되었습니다!', 'complete');
+        }
+
+        /**
+         * 대시보드 & 타임라인 통합 UI 갱신
+         */
+        function updateAllUI(animatedTimeId = null, animatedCategory = null) {
+            const dayObj = getTodayData();
+            const waterCups = Object.values(dayObj.records).filter(r => r.water).length;
+            const stretchCount = Object.values(dayObj.records).filter(r => r.stretch).length;
+            const totalDone = waterCups + stretchCount;
+            const pct = Math.round((totalDone / 16) * 100);
+
+            document.getElementById('water-count').textContent = `${waterCups}/8`;
+            document.getElementById('stretch-count').textContent = stretchCount;
+            document.getElementById('progress-percent').textContent = `${pct}%`;
+            document.getElementById('water-progress-bar').style.width = `${(waterCups / 16) * 100}%`;
+            document.getElementById('stretch-progress-bar').style.width = `${(stretchCount / 16) * 100}%`;
+
+            // 수분 물병 & 수치 갱신
+            const goal = teumfitData.settings.waterGoal || 1600;
+            const waterPct = Math.min(100, Math.round((dayObj.waterMl / goal) * 100));
+            document.getElementById('dash-water-ml').textContent = dayObj.waterMl;
+            document.getElementById('dash-water-goal').textContent = goal;
+            document.getElementById('water-goal-badge').textContent = `목표 ${goal}ml`;
+            document.getElementById('water-current-text').textContent = `${dayObj.waterMl}ml`;
+            document.getElementById('bottle-percent-text').textContent = `${waterPct}%`;
+            const rectY = 125 - (115 * (waterPct / 100));
+            document.getElementById('bottle-water-rect').setAttribute('y', rectY);
+
+            // 기립 & 눈 휴식 & 요일 부위 갱신
+            document.getElementById('dash-stand-count').textContent = dayObj.standCount;
+            document.getElementById('stand-total-detail').textContent = dayObj.standCount;
+            document.getElementById('stand-interval-badge').textContent = `${teumfitData.settings.standInterval}분 간격`;
+            document.getElementById('dash-eye-count').textContent = dayObj.eyeCount;
+            document.getElementById('focus-tab-eye-count').textContent = `${dayObj.eyeCount}회`;
+
+            const todayStretch = STRETCH_BY_DAY[selectedStretchDay] || STRETCH_BY_DAY[1];
+            document.getElementById('dash-today-bodypart').textContent = todayStretch.part;
+
+            if (dayObj.lastStandTime) {
+                const diffMins = Math.floor((Date.now() - dayObj.lastStandTime) / 60000);
+                const label = diffMins <= 0 ? '방금 전' : `${diffMins}분 전`;
+                document.getElementById('dash-last-stand').textContent = label;
+                document.getElementById('last-stand-detail').textContent = `${label} (${new Date(dayObj.lastStandTime).toTimeString().slice(0, 5)})`;
+            } else {
+                document.getElementById('dash-last-stand').textContent = '기록 없음';
+                document.getElementById('last-stand-detail').textContent = '아직 기록 전이에요';
+            }
+
+            renderTimeline(animatedTimeId, animatedCategory);
+            updateGardenUI();
+            updateMiniWidgetUI();
+            updateMoodAndStressUI();
+        }
+
+        /**
+         * 8타임 타임라인 렌더링 (기존 디자인 + 다크모드 지원)
+         */
+        function renderTimeline(animatedTimeId = null, animatedCategory = null) {
+            const container = document.getElementById('timeline-container');
+            const now = new Date();
+            const currentHour = now.getHours();
+            const currentDecimalHour = currentHour + now.getMinutes() / 60;
+            const dayObj = getTodayData();
+
+            container.innerHTML = '';
+
+            SCHEDULE_DATA.forEach(item => {
+                if (item.type === 'lunch') {
+                    const isLunchNow = currentDecimalHour >= item.startHour && currentDecimalHour < item.endHour;
+                    const lunchEl = document.createElement('div');
+                    lunchEl.className = `rounded-2xl p-4 border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                        isLunchNow 
+                        ? 'bg-gradient-to-r from-amber-100/95 via-orange-100/90 to-yellow-100/95 dark:from-amber-950/60 dark:to-orange-950/50 border-amber-300 dark:border-amber-700 shadow-md' 
+                        : 'bg-gradient-to-r from-amber-50/80 via-orange-50/70 to-yellow-50/80 dark:from-slate-800/70 dark:to-slate-800/60 border-amber-200/70 dark:border-slate-700'
+                    }`;
+                    lunchEl.innerHTML = `
+                        <div class="flex items-center gap-3.5">
+                            <div class="px-3 py-2 rounded-xl text-xs font-extrabold tracking-tight shrink-0 ${
+                                isLunchNow ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white' : 'bg-amber-200/70 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200'
+                            }">
+                                ${item.label}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-extrabold text-amber-900 dark:text-amber-200">점심 및 리프레시 휴식 시간</span>
+                                    ${isLunchNow ? '<span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500 text-white font-bold animate-pulse">지금 휴식 중</span>' : ''}
+                                </div>
+                                <p class="text-xs font-medium text-amber-700/90 dark:text-amber-300/80 mt-0.5">${item.desc}</p>
+                            </div>
+                        </div>
+                        <span class="self-start sm:self-center text-[11px] font-bold px-3 py-1 rounded-xl bg-white/80 dark:bg-slate-900/70 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-slate-700 shrink-0">
+                            ☕ 체크 제외 시간
+                        </span>
+                    `;
+                    container.appendChild(lunchEl);
+                    return;
+                }
+
+                const record = dayObj.records[item.id] || { water: false, stretch: false };
+                const isAllDone = record.water && record.stretch;
+                const isCurrentHour = currentHour === item.hour;
+
+                const waterAnim = (animatedTimeId === item.id && animatedCategory === 'water') ? 'animate-pop' : '';
+                const stretchAnim = (animatedTimeId === item.id && animatedCategory === 'stretch') ? 'animate-pop' : '';
+
+                const card = document.createElement('div');
+                card.className = `rounded-3xl p-4 sm:p-5 transition-all duration-300 border ${
+                    isCurrentHour 
+                        ? 'bg-white/95 dark:bg-slate-900/95 border-indigo-400 ring-4 ring-indigo-500/10 shadow-xl' 
+                        : isAllDone 
+                            ? 'bg-gradient-to-r from-aqua-50/60 via-white/85 to-coral-50/60 dark:from-slate-800/90 dark:to-slate-900/90 border-indigo-200/70 dark:border-indigo-800/50 shadow-sm' 
+                            : 'glass-panel hover:bg-white/95 dark:hover:bg-slate-800/80 shadow-sm'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div class="flex items-start sm:items-center gap-3.5">
+                            <div class="flex flex-col items-center justify-center min-w-[66px] py-2 px-2.5 rounded-2xl shrink-0 transition-all ${
+                                isCurrentHour 
+                                    ? 'bg-gradient-to-br from-indigo-600 to-purple-600 text-white shadow-md' 
+                                    : isAllDone 
+                                        ? 'bg-gradient-to-br from-aqua-500 to-coral-500 text-white shadow-sm' 
+                                        : 'bg-slate-100/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/60 dark:border-slate-700'
+                            }">
+                                <span class="text-[10px] font-bold opacity-85">${item.period}</span>
+                                <span class="font-display text-base font-extrabold tabular-nums leading-tight">${item.label}</span>
+                            </div>
+                            
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-sm sm:text-base font-extrabold ${isAllDone ? 'text-slate-600 dark:text-slate-300' : 'text-slate-800 dark:text-white'}">
+                                        ${item.label} 건강 루틴
+                                    </span>
+                                    ${isCurrentHour ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">🔥 지금 실천할 시간</span>' : ''}
+                                    ${isAllDone ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-gradient-to-r from-aqua-100 to-coral-100 dark:from-aqua-950 dark:to-coral-950 text-indigo-700 dark:text-indigo-300">✨ 모두 완료</span>' : ''}
+                                </div>
+                                <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">${item.desc}</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex items-center gap-2.5 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800 shrink-0">
+                            <button 
+                                onclick="toggleCheck('${item.id}', 'water')"
+                                class="${waterAnim} flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all active:scale-95 select-none border ${
+                                    record.water 
+                                        ? 'bg-gradient-to-r from-aqua-500 to-blue-600 text-white border-transparent shadow-md shadow-aqua-500/25' 
+                                        : 'bg-aqua-50/80 dark:bg-aqua-950/50 text-aqua-700 dark:text-aqua-300 border-aqua-200/80 dark:border-aqua-800 hover:bg-aqua-100'
+                                }"
+                            >
+                                ${record.water 
+                                    ? '<svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' 
+                                    : '<span class="text-base leading-none">💧</span>'
+                                }
+                                <span>물 한잔</span>
+                            </button>
+
+                            <button 
+                                onclick="toggleCheck('${item.id}', 'stretch')"
+                                class="${stretchAnim} flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all active:scale-95 select-none border ${
+                                    record.stretch 
+                                        ? 'bg-gradient-to-r from-coral-500 to-peach-500 text-white border-transparent shadow-md shadow-coral-500/25' 
+                                        : 'bg-coral-50/80 dark:bg-coral-950/50 text-coral-700 dark:text-coral-300 border-coral-200/80 dark:border-coral-800 hover:bg-coral-100'
+                                }"
+                            >
+                                ${record.stretch 
+                                    ? '<svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' 
+                                    : '<span class="text-base leading-none">🧘</span>'
+                                }
+                                <span>일어나서 목돌리고 간단한 스트레칭</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        /**
+         * 스마트 알림 · 미루기 · 방해금지 · 퇴근일지 트리거
+         */
+        function toggleDND() {
+            isDND = !isDND;
+            document.getElementById('dnd-icon').textContent = isDND ? '🔕' : '🔔';
+            document.getElementById('dnd-label').textContent = isDND ? '회의중 정지' : '알림 활성';
+            showToast(isDND ? '🔕 방해 금지(회의 중) 모드: 모든 알림음이 일시 정지됩니다.' : '🔔 스마트 알림이 다시 활성화되었습니다.');
+        }
+
+        function snoozeReminder(mins) {
+            snoozeTargetTimestamp = Date.now() + mins * 60 * 1000;
+            showToast(`⏰ ${mins}분 뒤로 리마인더를 미뤘습니다.`);
+        }
+
+        function triggerWellnessNotification(timeLabel, isTest = false) {
+            if (isDND && !isTest) return;
+            playChimeSound();
+            const title = isTest ? '🔔 [틈핏] 물 한잔 & 스트레칭 알림!' : `⏰ ${timeLabel} 틈핏 웰니스 타임!`;
+            const body = '물 한잔 마시고, 일어나서 목돌리고 간단한 스트레칭 할 시간이에요! 💧🧘';
+            showToast(`${title} ${body}`, 'complete');
+
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    new Notification(title, { body, tag: isTest ? 'test-teumfit' : `teumfit-${timeLabel}` });
+                } catch (e) {}
+            }
+        }
+
+        /**
+         * 실시간 시계 및 스케줄 루프
+         */
+        function updateClockAndSchedule() {
+            const now = new Date();
+            const dateOptions = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('today-date').textContent = `📅 ${now.toLocaleDateString('ko-KR', dateOptions)}`;
+
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const ss = String(now.getSeconds()).padStart(2, '0');
+            document.getElementById('live-clock').textContent = `${hh}:${mm}:${ss}`;
+
+            const currentHour = now.getHours();
+            const currentMinute = now.getMinutes();
+            const currentSecond = now.getSeconds();
+            const currentHHMM = `${hh}:${mm}`;
+            const isRestDay = (teumfitData.settings.restDays || []).includes(now.getDay());
+
+            // 미루기(Snooze) 도달 체크
+            if (snoozeTargetTimestamp && Date.now() >= snoozeTargetTimestamp) {
+                snoozeTargetTimestamp = null;
+                triggerWellnessNotification('미룬 알림', false);
+            }
+
+            // 퇴근 시간 도달 시 건강 퇴근일지 자동 안내
+            if (!isRestDay && currentHHMM === teumfitData.settings.workEnd && currentSecond === 0 && !closingReportShownToday) {
+                closingReportShownToday = true;
+                playChimeSound();
+                openClosingReport();
+            }
+
+            // 정시 알림 & 20-20-20 눈 알림
+            const workHours = [9, 10, 11, 14, 15, 16, 17, 18];
+            if (!isRestDay && !isDND) {
+                if (workHours.includes(currentHour) && currentMinute === 0 && currentSecond === 0) {
+                    const key = `${getTodayDateString()}-${currentHour}`;
+                    if (lastNotifiedKey !== key) {
+                        lastNotifiedKey = key;
+                        triggerWellnessNotification(`${hh}:00`, false);
+                        renderTimeline();
+                    }
+                }
+                // 20분 간격 눈 휴식 안내 토스트
+                if (teumfitData.settings.eyeNotif && (currentMinute === 20 || currentMinute === 40) && currentSecond === 0 && currentHour >= 9 && currentHour < 18) {
+                    showToast('👁️ 20-20-20 눈 휴식 시간! 20초간 먼 곳을 바라보세요.', 'default');
+                }
+            }
+
+            // 다음 알림 카운트다운 표시
+            const badgeEl = document.getElementById('next-schedule-badge');
+            const miniCountdownEl = document.getElementById('mini-countdown');
+            const decimalHour = currentHour + currentMinute / 60;
+
+            if (decimalHour < 9) {
+                badgeEl.textContent = '⏳ 오전 09:00 시작 예정';
+                if (miniCountdownEl) miniCountdownEl.textContent = '09:00 시작';
+            } else if (decimalHour >= 12 && decimalHour < 13.5) {
+                badgeEl.textContent = '🍱 점심 휴식 중 (다음 14:00)';
+                if (miniCountdownEl) miniCountdownEl.textContent = '점심 휴식';
+            } else if (decimalHour >= 18) {
+                badgeEl.textContent = '🎉 오늘 루틴 시간 종료';
+                if (miniCountdownEl) miniCountdownEl.textContent = '퇴근 완료';
+            } else {
+                const nextHour = workHours.find(h => h > currentHour);
+                if (nextHour) {
+                    const nextTarget = new Date(now);
+                    nextTarget.setHours(nextHour, 0, 0, 0);
+                    const diffSec = Math.max(0, Math.floor((nextTarget - now) / 1000));
+                    const remM = String(Math.floor(diffSec / 60)).padStart(2, '0');
+                    const remS = String(diffSec % 60).padStart(2, '0');
+                    badgeEl.textContent = `⏰ 다음 ${String(nextHour).padStart(2, '0')}:00 (${Math.ceil(diffSec / 60)}분 남음)`;
+                    if (miniCountdownEl) miniCountdownEl.textContent = `${remM}:${remS}`;
+                }
+            }
+        }
+
+        /**
+         * 내비게이션 탭 전환 & 다크 모드 & 설정 저장/백업
+         */
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-view-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = 'tab-btn flex-1 min-w-[110px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800/60';
+            });
+            document.getElementById(`tab-btn-${tabName}`).className = 'tab-btn flex-1 min-w-[110px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-gradient-to-r from-aqua-500 to-indigo-600 text-white shadow-md';
+
+            if (tabName === 'report') {
+                renderReportChart();
+                updateGardenUI();
+            }
+        }
+
+        function applyDarkMode(isDark) {
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-icon').textContent = '☀️';
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.getElementById('theme-icon').textContent = '🌙';
+            }
+        }
+
+        function toggleDarkMode() {
+            teumfitData.settings.darkMode = !teumfitData.settings.darkMode;
+            applyDarkMode(teumfitData.settings.darkMode);
+            saveAllData();
+        }
+
+        function populateSettingsForm() {
+            const s = teumfitData.settings;
+            document.getElementById('setting-work-start').value = s.workStart;
+            document.getElementById('setting-work-end').value = s.workEnd;
+            document.getElementById('setting-lunch-start').value = s.lunchStart;
+            document.getElementById('setting-lunch-end').value = s.lunchEnd;
+            document.getElementById('setting-water-goal').value = String(s.waterGoal);
+            document.getElementById('setting-stand-interval').value = String(s.standInterval);
+            document.getElementById('setting-sound-type').value = s.soundType;
+            document.getElementById('setting-sound-volume').value = s.soundVolume;
+            document.getElementById('eye-notif-toggle').checked = s.eyeNotif;
+
+            document.querySelectorAll('.rest-day-chk').forEach(chk => {
+                chk.checked = (s.restDays || []).includes(Number(chk.value));
+            });
+        }
+
+        function saveUserSettings() {
+            const s = teumfitData.settings;
+            s.workStart = document.getElementById('setting-work-start').value;
+            s.workEnd = document.getElementById('setting-work-end').value;
+            s.lunchStart = document.getElementById('setting-lunch-start').value;
+            s.lunchEnd = document.getElementById('setting-lunch-end').value;
+            s.waterGoal = Number(document.getElementById('setting-water-goal').value);
+            s.standInterval = Number(document.getElementById('setting-stand-interval').value);
+            s.soundType = document.getElementById('setting-sound-type').value;
+            s.soundVolume = Number(document.getElementById('setting-sound-volume').value);
+            s.restDays = Array.from(document.querySelectorAll('.rest-day-chk:checked')).map(c => Number(c.value));
+
+            saveAllData();
+            updateAllUI();
+            showToast('✅ 개인 맞춤 설정이 저장되었습니다!', 'complete');
+        }
+
+        function exportBackupJSON() {
+            const blob = new Blob([JSON.stringify(teumfitData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `teumfit_backup_${getTodayDateString()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('📦 건강 데이터가 JSON 파일로 백업되었습니다.');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && imported.days) {
+                        teumfitData = imported;
+                        saveAllData();
+                        populateSettingsForm();
+                        applyDarkMode(teumfitData.settings.darkMode);
+                        updateAllUI();
+                        showToast('✨ 백업 데이터가 성공적으로 복원되었습니다!', 'complete');
+                    }
+                } catch (err) {
+                    showToast('올바른 백업 JSON 파일이 아닙니다.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // 브라우저 알림 권한 UI
+        function updateNotificationStatusUI() {
+            const statusText = document.getElementById('notification-status-text');
+            const reqBtn = document.getElementById('request-notif-btn');
+            if (!('Notification' in window)) {
+                statusText.textContent = '이 브라우저는 데스크톱 알림을 지원하지 않습니다.';
+                reqBtn.classList.add('hidden');
+                return;
+            }
+            if (Notification.permission === 'granted') {
+                statusText.textContent = '✅ 정시 스마트 알림 활성화됨 (점심시간·휴무일 자동 제외)';
+                reqBtn.textContent = '알림 허용됨';
+                reqBtn.disabled = true;
+            } else if (Notification.permission === 'denied') {
+                statusText.textContent = '⚠️ 브라우저 알림이 차단되어 있습니다.';
+            } else {
+                statusText.textContent = '매 정시마다 건강 알림을 받으려면 권한을 허용해주세요.';
+            }
+        }
+
+        async function requestNotificationPermission() {
+            if (!('Notification' in window)) return;
+            const permission = await Notification.requestPermission();
+            updateNotificationStatusUI();
+            if (permission === 'granted') {
+                showToast('🎉 정시 알림이 설정되었습니다!', 'complete');
+                playChimeSound();
+            }
+        }
+
+        // 앱 초기화
+        window.addEventListener('DOMContentLoaded', () => {
+            loadAllData();
+            applyDarkMode(teumfitData.settings.darkMode);
+            populateSettingsForm();
+            updateNotificationStatusUI();
+            renderStretchGuide();
+            updateAllUI();
+            updateClockAndSchedule();
+            initDraggableMiniWidget();
+
+            document.getElementById('history-date-picker').value = getTodayDateString();
+            document.getElementById('request-notif-btn').addEventListener('click', requestNotificationPermission);
+            document.getElementById('test-notif-btn').addEventListener('click', () => triggerWellnessNotification('테스트', true));
+
+            const resetModal = document.getElementById('reset-modal');
+            document.getElementById('open-reset-modal-btn').addEventListener('click', () => {
+                resetModal.classList.remove('hidden');
+                resetModal.classList.add('flex');
+            });
+            document.getElementById('cancel-reset-btn').addEventListener('click', () => {
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+            });
+            document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+                teumfitData.days[getTodayDateString()] = createEmptyDayData();
+                saveAllData();
+                updateAllUI();
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+                showToast('오늘의 기록이 깔끔하게 초기화되었습니다.');
+            });
+
+            setInterval(updateClockAndSchedule, 1000);
+        });
+    </script>
+</body>
+</html>
